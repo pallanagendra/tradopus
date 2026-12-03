@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { deleteTrade, updateJournal } from "@/app/actions";
-import type { Grade, Trade } from "@/lib/trading/types";
+import type { Grade, Playbook, Trade } from "@/lib/trading/types";
 
-export function JournalForm({ trade, setups, mistakeOptions, demo }: { trade: Trade; setups: string[]; mistakeOptions: string[]; demo: boolean }) {
+export function JournalForm({ trade, setups, mistakeOptions, playbooks, demo }: { trade: Trade; setups: string[]; mistakeOptions: string[]; playbooks: Playbook[]; demo: boolean }) {
   const [setup, setSetup] = useState(trade.setup ?? "");
   const [grade, setGrade] = useState<Grade | null>(trade.grade);
   const [mistakes, setMistakes] = useState(trade.mistakes);
@@ -13,6 +13,10 @@ export function JournalForm({ trade, setups, mistakeOptions, demo }: { trade: Tr
   const [tags, setTags] = useState(trade.tags.join(", "));
   const [notes, setNotes] = useState(trade.notes ?? "");
   const [status, setStatus] = useState<string>("");
+  const [stop, setStop] = useState(trade.stopPrice?.toString() ?? "");
+  const [risk, setRisk] = useState(trade.plannedRisk?.toString() ?? "");
+  const [followed, setFollowed] = useState(trade.rulesFollowed);
+  const playbook = playbooks.find((p) => p.name === setup.trim());
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pending, start] = useTransition();
 
@@ -32,6 +36,9 @@ export function JournalForm({ trade, setups, mistakeOptions, demo }: { trade: Tr
         mistakes,
         tags: tags.split(",").map((t) => t.trim()).filter(Boolean),
         notes,
+        stopPrice: stop.trim() === "" ? null : Number(stop),
+        plannedRisk: risk.trim() === "" ? null : Number(risk),
+        rulesFollowed: playbook ? followed.filter((x) => playbook.rules.includes(x)) : followed,
       });
       setStatus(res.error ?? "Saved.");
     });
@@ -46,6 +53,31 @@ export function JournalForm({ trade, setups, mistakeOptions, demo }: { trade: Tr
       <label className="label" htmlFor="setup">Setup</label>
       <input id="setup" className="input" style={{ width: "100%" }} list="setups" value={setup} onChange={(e) => setSetup(e.target.value)} placeholder="Which playbook setup was this?" />
       <datalist id="setups">{setups.map((s) => <option key={s} value={s} />)}</datalist>
+
+      {playbook && playbook.rules.length > 0 && (
+        <>
+          <span className="label">Rules followed ({playbook.name})</span>
+          <div>
+            {playbook.rules.map((rule) => (
+              <label key={rule} style={{ display: "flex", gap: 8, alignItems: "center", padding: "4px 0", fontSize: 15 }}>
+                <input type="checkbox" checked={followed.includes(rule)} onChange={() => setFollowed((f) => (f.includes(rule) ? f.filter((x) => x !== rule) : [...f, rule]))} />
+                {rule}
+              </label>
+            ))}
+          </div>
+        </>
+      )}
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "0 14px" }}>
+        <div>
+          <label className="label" htmlFor="stop">Initial stop price</label>
+          <input id="stop" className="input" style={{ width: "100%" }} inputMode="decimal" value={stop} onChange={(e) => setStop(e.target.value)} placeholder="Where the stop was first placed" />
+        </div>
+        <div>
+          <label className="label" htmlFor="risk">Or planned risk ($)</label>
+          <input id="risk" className="input" style={{ width: "100%" }} inputMode="decimal" value={risk} onChange={(e) => setRisk(e.target.value)} placeholder="Overrides the stop" />
+        </div>
+      </div>
 
       <span className="label">Execution grade</span>
       <div>

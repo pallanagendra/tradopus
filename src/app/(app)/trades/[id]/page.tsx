@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getAllTrades, getTrade, requireViewer } from "@/lib/data";
+import { getAllTrades, getPlaybooks, getTrade, requireViewer } from "@/lib/data";
 import { dateTime, money, pnlClass } from "@/lib/format";
 import { pointValue } from "@/lib/trading/instruments";
+import { rMultiple, riskOf } from "@/lib/trading/risk";
 import { minutesHeld } from "@/lib/trading/stats";
 import { JournalForm } from "./JournalForm";
 
@@ -13,10 +14,12 @@ const DEFAULT_MISTAKES = ["Moved stop", "Chased entry", "Oversized", "Early exit
 
 export default async function TradePage({ params }: PageProps<"/trades/[id]">) {
   const { id } = await params;
-  const [trade, all, viewer] = await Promise.all([getTrade(id), getAllTrades(), requireViewer()]);
+  const [trade, all, viewer, playbooks] = await Promise.all([getTrade(id), getAllTrades(), requireViewer(), getPlaybooks()]);
   if (!trade) notFound();
   const pts = trade.entryPrice != null && trade.exitPrice != null ? (trade.exitPrice - trade.entryPrice) * (trade.side === "long" ? 1 : -1) : null;
-  const setups = [...new Set(all.map((t) => t.setup).filter((s): s is string => !!s))].sort();
+  const setups = [...new Set([...playbooks.map((p) => p.name), ...all.map((t) => t.setup).filter((s): s is string => !!s)])].sort();
+  const risk = riskOf(trade);
+  const r = rMultiple(trade);
   const mistakes = [...new Set([...DEFAULT_MISTAKES, ...all.flatMap((t) => t.mistakes)])];
   const facts: [string, string][] = [
     ["Entry", trade.entryPrice?.toString() ?? "–"],
@@ -25,6 +28,8 @@ export default async function TradePage({ params }: PageProps<"/trades/[id]">) {
     ["Fees", `$${trade.fees.toFixed(2)}`],
     ["Point value", `$${pointValue(trade.symbol)}`],
     ["Held", `${minutesHeld(trade)} min`],
+    ["Risk", risk == null ? "add a stop" : `$${risk.toFixed(0)}`],
+    ["Result", r == null ? "–" : `${r >= 0 ? "+" : "−"}${Math.abs(r).toFixed(2)}R`],
   ];
   return (
     <div style={{ maxWidth: 820 }}>
@@ -40,7 +45,7 @@ export default async function TradePage({ params }: PageProps<"/trades/[id]">) {
           </div>
         ))}
       </div>
-      <JournalForm trade={trade} setups={setups} mistakeOptions={mistakes} demo={viewer.demo} />
+      <JournalForm trade={trade} setups={setups} mistakeOptions={mistakes} playbooks={playbooks} demo={viewer.demo} />
     </div>
   );
 }

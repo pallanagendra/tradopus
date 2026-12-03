@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isDemo, SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 
-const APP_PATHS = ["/dashboard", "/trades", "/reports", "/import", "/settings"];
+const APP_PATHS = ["/dashboard", "/trades", "/reports", "/import", "/playbooks", "/risk", "/settings", "/welcome", "/reset-password"];
 
 /** Refreshes the Supabase session cookie on each request and sends signed-out visitors of app pages to sign in. */
 export async function proxy(request: NextRequest) {
@@ -24,6 +24,14 @@ export async function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = `?next=${encodeURIComponent(path + request.nextUrl.search)}`;
+    return NextResponse.redirect(url);
+  }
+  // Signed-in visitors don't need the sign-in page.
+  if (data?.claims && path === "/login") {
+    const url = request.nextUrl.clone();
+    const next = url.searchParams.get("next");
+    url.pathname = next && next.startsWith("/") && !next.startsWith("//") ? next.split("?")[0] : "/dashboard";
+    url.search = "";
     return NextResponse.redirect(url);
   }
   return response;

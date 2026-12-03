@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { signOut } from "@/app/actions";
+import { redirect } from "next/navigation";
+import { signOut } from "@/app/auth-actions";
 import { AppNav } from "@/components/AppNav";
 import { Logo } from "@/components/Logo";
-import { requireViewer } from "@/lib/data";
+import { getProfile, requireViewer } from "@/lib/data";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const viewer = await requireViewer();
+  const profile = await getProfile();
+  if (!profile.onboarded) redirect("/welcome");
   return (
     <>
       {viewer.demo && (
@@ -23,7 +26,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             <AppNav />
           </Suspense>
           <div style={{ display: "flex", gap: 10, alignItems: "center", fontSize: 14 }}>
-            {viewer.email && <span className="sub" style={{ fontSize: 14 }}>{viewer.email}</span>}
+            <Link href="/settings" className="sub" style={{ fontSize: 14 }} title={viewer.email ?? undefined}>{profile.displayName || viewer.email || "Settings"}</Link>
             {!viewer.demo && (
               <form action={signOut}>
                 <button className="btn ghost" type="submit">Sign out</button>

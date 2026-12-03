@@ -4,8 +4,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isDemo } from "@/lib/supabase/env";
 import { rootSymbol } from "@/lib/trading/instruments";
-import { sampleTrades } from "@/lib/trading/sample";
-import type { Account, Grade, Trade } from "@/lib/trading/types";
+import { SAMPLE_ACCOUNT, SAMPLE_PLAYBOOKS, sampleTrades } from "@/lib/trading/sample";
+import type { Account, Grade, Playbook, Trade } from "@/lib/trading/types";
 
 export interface Viewer {
   id: string;
@@ -41,6 +41,9 @@ interface TradeRow {
   notes: string | null;
   grade: Grade | null;
   source: string | null;
+  stop_price: number | string | null;
+  planned_risk: number | string | null;
+  rules_followed: string[] | null;
 }
 
 const n = (v: number | string | null) => (v == null ? null : Number(v));
@@ -65,6 +68,9 @@ export function rowToTrade(r: TradeRow): Trade {
     notes: r.notes,
     grade: r.grade,
     source: r.source,
+    stopPrice: n(r.stop_price),
+    plannedRisk: n(r.planned_risk),
+    rulesFollowed: r.rules_followed ?? [],
   };
 }
 
@@ -89,13 +95,38 @@ export const getAllTrades = cache(async (): Promise<Trade[]> => {
   return out;
 });
 
+interface AccountRow {
+  id: string;
+  name: string;
+  broker: string | null;
+  daily_loss_limit: number | string | null;
+  max_risk_per_trade: number | string | null;
+  max_contracts: number | string | null;
+}
+
 export const getAccounts = cache(async (): Promise<Account[]> => {
   const viewer = await requireViewer();
-  if (viewer.demo) return [];
+  if (viewer.demo) return [SAMPLE_ACCOUNT];
   const supabase = await createClient();
-  const { data, error } = await supabase.from("accounts").select("id,name,broker").order("name");
+  const { data, error } = await supabase.from("accounts").select("*").order("name");
   if (error) throw new Error(error.message);
-  return data as Account[];
+  return (data as AccountRow[]).map((a) => ({
+    id: a.id,
+    name: a.name,
+    broker: a.broker,
+    dailyLossLimit: n(a.daily_loss_limit),
+    maxRiskPerTrade: n(a.max_risk_per_trade),
+    maxContracts: n(a.max_contracts),
+  }));
+});
+
+export const getPlaybooks = cache(async (): Promise<Playbook[]> => {
+  const viewer = await requireViewer();
+  if (viewer.demo) return SAMPLE_PLAYBOOKS;
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("playbooks").select("id,name,description,rules").order("name");
+  if (error) throw new Error(error.message);
+  return (data as Playbook[]).map((p) => ({ ...p, rules: p.rules ?? [] }));
 });
 
 export async function getTrade(id: string): Promise<Trade | null> {
@@ -138,3 +169,30 @@ export function filterOptions(list: Trade[]) {
     months: [...new Set(list.map((t) => t.closedAt.slice(0, 7)))].sort().reverse(),
   };
 }
+
+export interface Profile {
+  displayName: string | null;
+  experience: string | null;
+  markets: string[];
+  platforms: string[];
+  timezone: string | null;
+  onboarded: boolean;
+}
+
+const DEMO_PROFILE: Profile = { displayName: "Demo trader", experience: "1 to 3 years", markets: ["Futures"], platforms: ["NinjaTrader"], timezone: "America/New_York", onboarded: true };
+
+/** The viewer's profile. A missing row counts as not onboarded yet. */
+export const getProfile = cache(async (): Promise<Profile> => {
+  const viewer = await requireViewer();
+  if (viewer.demo) return DEMO_PROFILE;
+  const supabase = await createClient();
+  const { data } = await supabase.from("profiles").select("display_name, experience, markets, platforms, timezone, onboarded_at").eq("id", viewer.id).maybeSingle();
+  return {
+    displayName: data?.display_name ?? null,
+    experience: data?.experience ?? null,
+    markets: data?.markets ?? [],
+    platforms: data?.platforms ?? [],
+    timezone: data?.timezone ?? null,
+    onboarded: Boolean(data?.onboarded_at),
+  };
+});
