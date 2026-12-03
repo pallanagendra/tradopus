@@ -3,7 +3,8 @@ name: Database migrations
 # Applies supabase/migrations to the matching Supabase project when they change:
 #   dev branch  -> "dev" GitHub environment
 #   test branch -> "test" GitHub environment
-#   main branch -> "production" GitHub environment (add required reviewers there so it waits for approval)
+#   main branch -> "production" GitHub environment (created at launch, with required reviewers)
+# A branch whose environment has no SUPABASE_PROJECT_REF yet is skipped, not failed.
 on:
   push:
     branches: [main, test, dev]
@@ -29,11 +30,20 @@ jobs:
         with:
           version: latest
       - name: Check settings
+        id: cfg
         run: |
-          for v in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_PROJECT_REF; do
+          if [ -z "$SUPABASE_PROJECT_REF" ]; then
+            echo "::notice::No Supabase project is set for '${{ github.ref_name }}' yet, so there is nothing to migrate. See docs/DEPLOY.md."
+            echo "ready=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          for v in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD; do
             if [ -z "${!v}" ]; then echo "::error::$v is not set for the '${{ github.ref_name }}' environment. See docs/DEPLOY.md."; exit 1; fi
           done
-      - run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
-      - name: Show pending migrations
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - if: steps.cfg.outputs.ready == 'true'
+        run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
+      - if: steps.cfg.outputs.ready == 'true'
+        name: Show pending migrations
         run: supabase migration list
-      - run: supabase db push
+      - if: steps.cfg.outputs.ready == 'true'
+        run: supabase db push
