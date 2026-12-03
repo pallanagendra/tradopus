@@ -2,12 +2,11 @@ name: Database migrations
 
 # Applies supabase/migrations to the matching Supabase project when they change:
 #   dev branch  -> "dev" GitHub environment
-#   test branch -> "test" GitHub environment
-#   main branch -> "production" GitHub environment (created at launch, with required reviewers)
+#   main branch -> "production" GitHub environment (add required reviewers so it waits for approval)
 # A branch whose environment has no SUPABASE_PROJECT_REF yet is skipped, not failed.
 on:
   push:
-    branches: [main, test, dev]
+    branches: [main, dev]
     paths: ["supabase/migrations/**"]
   workflow_dispatch:
 
