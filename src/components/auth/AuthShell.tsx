@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Logo } from "@/components/Logo";
 
 /** Two-panel frame for sign in, sign up, password reset and onboarding. */
 export function AuthShell({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
@@ -7,13 +8,7 @@ export function AuthShell({ children, aside }: { children: ReactNode; aside?: Re
     <div className="auth">
       <aside className="auth-brand">
         <Link href="/" style={{ textDecoration: "none", color: "#fff" }} aria-label="Tradopus home">
-          <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 21 }}>
-            <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
-              <rect x="1" y="1" width="24" height="24" rx="6" fill="#fff" />
-              <path d="M5 18 L10 12 L14 15 L21 7" stroke="var(--up)" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            Tradopus
-          </span>
+          <Logo tone="white" />
         </Link>
         <div>
           <h2>See your edge.<br />Master your trades.</h2>
