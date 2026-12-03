@@ -180,3 +180,7 @@ pre.sample { overflow-x: auto; background: var(--mist); padding: 12px; border-ra
 .preview .k b { display: block; font: 500 20px var(--font-display-face), sans-serif; letter-spacing: -0.02em; }
 .preview .k span { font-size: 12px; opacity: 0.85; }
 .preview svg { display: block; width: 100%; height: 64px; margin-top: 12px; }
+
+/* environment label on Dev and Test */
+.envbadge { position: fixed; left: 12px; bottom: 12px; z-index: 50; font: 600 12px/1 var(--font-inter), sans-serif; letter-spacing: 0.06em; text-transform: uppercase; padding: 7px 10px; border-radius: 999px; color: #fff; background: #7c3aed; box-shadow: 0 2px 8px rgb(0 0 0 / 0.2); pointer-events: none; }
+.envbadge.test { background: #d97706; }

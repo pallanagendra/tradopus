@@ -42,6 +42,10 @@ New users go through `/welcome` (name, experience, markets, platforms, time zone
 
 On Vercel, add the same two environment variables to the project.
 
+## Deploying
+
+Dev, Test and Production each get their own branch, address and Supabase project. The step-by-step setup is in [docs/DEPLOY.md](docs/DEPLOY.md).
+
 ## Importers
 
 `src/lib/trading/importers.ts` recognises each export from its header row:
