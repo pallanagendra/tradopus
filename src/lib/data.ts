@@ -169,3 +169,30 @@ export function filterOptions(list: Trade[]) {
     months: [...new Set(list.map((t) => t.closedAt.slice(0, 7)))].sort().reverse(),
   };
 }
+
+export interface Profile {
+  displayName: string | null;
+  experience: string | null;
+  markets: string[];
+  platforms: string[];
+  timezone: string | null;
+  onboarded: boolean;
+}
+
+const DEMO_PROFILE: Profile = { displayName: "Demo trader", experience: "1 to 3 years", markets: ["Futures"], platforms: ["NinjaTrader"], timezone: "America/New_York", onboarded: true };
+
+/** The viewer's profile. A missing row counts as not onboarded yet. */
+export const getProfile = cache(async (): Promise<Profile> => {
+  const viewer = await requireViewer();
+  if (viewer.demo) return DEMO_PROFILE;
+  const supabase = await createClient();
+  const { data } = await supabase.from("profiles").select("display_name, experience, markets, platforms, timezone, onboarded_at").eq("id", viewer.id).maybeSingle();
+  return {
+    displayName: data?.display_name ?? null,
+    experience: data?.experience ?? null,
+    markets: data?.markets ?? [],
+    platforms: data?.platforms ?? [],
+    timezone: data?.timezone ?? null,
+    onboarded: Boolean(data?.onboarded_at),
+  };
+});
