@@ -1,18 +1,24 @@
 @import "tailwindcss";
 
-/* Tradopus: a trader's ledger. White ground, near-black ink, green for gains, red for losses. */
+/* Tradopus brand: Volt palette. Electric blue leads, octopus pink is a small accent only,
+   green and red are reserved for profit and loss. See public/brand/README.md. */
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#ffffff, #07130d);
-  --ink: light-dark(#0b0b10, #e8f1eb);
-  --mute: light-dark(#59655e, #93a69b);
-  --line: light-dark(#e3e8e5, #1d3127);
-  --panel: light-dark(#ffffff, #0b1a12);
-  --mist: light-dark(#eafaf2, #0e2419);
-  --up: light-dark(#00a862, #2fd38a);
-  --down: light-dark(#d93b40, #ff6b6f);
-  --upink: light-dark(#00703f, #5fe3a6);
-  --downink: light-dark(#b42328, #ff8a8d);
+  --bg: light-dark(#ffffff, #070d1f);
+  --ink: light-dark(#0b1430, #e9eefb);
+  --mute: light-dark(#56607a, #9aa3bd);
+  --line: light-dark(#e3e8f3, #1b2540);
+  --panel: light-dark(#ffffff, #0c1429);
+  --mist: light-dark(#ecf1fc, #111b35);
+  --brand: light-dark(#1f6bff, #6d9dff);
+  --brand-solid: #1f6bff;
+  --brand-deep: #0a1f55;
+  --accent: #f45fb1;
+  --night: #070d1f;
+  --up: light-dark(#16a34a, #2fd38a);
+  --down: light-dark(#ef4444, #ff6b6f);
+  --upink: light-dark(#15803d, #5fe3a6);
+  --downink: light-dark(#b91c1c, #ff8a8d);
 }
 
 @theme inline {
@@ -21,6 +27,8 @@
   --color-mute: var(--mute);
   --color-line: var(--line);
   --color-mist: var(--mist);
+  --color-brand: var(--brand);
+  --color-accent: var(--accent);
   --color-up: var(--up);
   --color-down: var(--down);
   --font-sans: var(--font-inter), system-ui, sans-serif;
@@ -46,8 +54,9 @@ a { color: inherit; }
 
 /* controls */
 .input, .select, textarea.input { font: inherit; font-size: 16px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
-.input:focus-visible, .select:focus-visible, .btn:focus-visible { outline: 2px solid var(--up); outline-offset: 1px; }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-weight: 500; background: var(--ink); color: var(--bg); border: 0; border-radius: 8px; padding: 9px 14px; min-height: 40px; cursor: pointer; text-decoration: none; }
+.input:focus-visible, .select:focus-visible, .btn:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-weight: 500; background: var(--brand-solid); color: #fff; border: 0; border-radius: 8px; padding: 9px 14px; min-height: 40px; cursor: pointer; text-decoration: none; }
+.btn:hover:not(:disabled):not(.ghost):not(.danger):not(.green):not(.oauth) { background: color-mix(in srgb, var(--brand-solid) 86%, #000); }
 .btn:disabled { opacity: 0.5; cursor: default; }
 .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
 .btn.ghost:hover { background: var(--mist); }
@@ -124,7 +133,7 @@ pre.sample { overflow-x: auto; background: var(--mist); padding: 12px; border-ra
 
 /* sign in, sign up, onboarding */
 .auth { min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
-.auth-brand { background: var(--up); color: #fff; padding: clamp(24px, 5vw, 56px); display: flex; flex-direction: column; justify-content: space-between; gap: 32px; }
+.auth-brand { background: var(--brand-solid); color: #fff; padding: clamp(24px, 5vw, 56px); display: flex; flex-direction: column; justify-content: space-between; gap: 32px; }
 .auth-brand h2 { font-size: clamp(30px, 3.6vw, 44px); line-height: 1.05; margin: 0; }
 .auth-brand ul { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 10px; font-size: 15px; }
 .auth-brand li { display: flex; gap: 10px; align-items: baseline; }
@@ -146,26 +155,26 @@ pre.sample { overflow-x: auto; background: var(--mist); padding: 12px; border-ra
 .pw button { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); font: inherit; font-size: 13px; background: none; border: 0; color: var(--mute); cursor: pointer; padding: 6px 8px; }
 .meter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
 .meter i { height: 4px; border-radius: 2px; background: var(--line); }
-.meter i.on { background: var(--up); }
+.meter i.on { background: var(--brand); }
 .meter i.on.weak { background: var(--down); }
 .note { border-radius: 8px; padding: 10px 12px; font-size: 14px; margin-top: 16px; }
 .note.err { background: color-mix(in srgb, var(--down) 12%, var(--panel)); color: var(--downink); }
 .note.ok { background: var(--mist); color: var(--ink); }
 .check { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--mute); margin-top: 14px; }
-.check input { margin-top: 3px; accent-color: var(--up); }
+.check input { margin-top: 3px; accent-color: var(--brand-solid); }
 .steps { display: flex; gap: 6px; margin: 18px 0 6px; }
 .steps i { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
-.steps i.on { background: var(--up); }
+.steps i.on { background: var(--brand); }
 @media (max-width: 860px) {
   .auth { grid-template-columns: minmax(0, 1fr); }
   .auth-brand { padding-block: 20px; }
   .auth-brand .more { display: none; }
 }
 .auth-card .input, .auth-card .select { min-height: 44px; border-radius: 10px; transition: border-color 0.15s, box-shadow 0.15s; }
-.auth-card .input:focus-visible, .auth-card .select:focus-visible { outline: none; border-color: var(--up); box-shadow: 0 0 0 3px color-mix(in srgb, var(--up) 22%, transparent); }
+.auth-card .input:focus-visible, .auth-card .select:focus-visible { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 24%, transparent); }
 .auth-card .btn { min-height: 44px; border-radius: 10px; transition: transform 0.05s, background 0.15s; }
 .auth-card .btn:active:not(:disabled) { transform: translateY(1px); }
-.auth-brand { background: radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, #fff 18%, var(--up)) 0%, var(--up) 45%, color-mix(in srgb, #000 22%, var(--up)) 100%); }
+.auth-brand { background: radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, #fff 14%, var(--brand-solid)) 0%, var(--brand-solid) 40%, var(--brand-deep) 100%); }
 .preview { margin-top: 28px; background: rgb(255 255 255 / 0.12); border: 1px solid rgb(255 255 255 / 0.25); border-radius: 14px; padding: 16px; backdrop-filter: blur(6px); max-width: 420px; }
 .preview .k { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .preview .k b { display: block; font: 500 20px var(--font-display-face), sans-serif; letter-spacing: -0.02em; }

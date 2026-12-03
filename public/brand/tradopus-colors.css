@@ -1,0 +1,13 @@
+/* Tradopus brand colors: Volt palette (chosen 2026-12-03) */
+:root{
+  --brand-primary:#1F6BFF;      /* electric blue: buttons, links, logo */
+  --brand-primary-light:#6D9DFF;/* primary on dark backgrounds */
+  --brand-primary-deep:#0A1F55; /* deep blue: hover, headers */
+  --brand-accent:#F45FB1;       /* octopus pink: highlights only, never P&L */
+  --bg-night:#070D1F;           /* dark app background, sidebar */
+  --ink:#0B1430;                /* main text on light */
+  --mist:#ECF1FC;               /* light app background */
+  --slate:#56607A;              /* secondary text */
+  --profit:#16A34A;             /* winning trades, positive P&L */
+  --loss:#EF4444;               /* losing trades, negative P&L */
+}
