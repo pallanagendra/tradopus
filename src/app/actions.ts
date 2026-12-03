@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isDemo } from "@/lib/supabase/env";
@@ -10,47 +9,6 @@ import type { Grade, ImportedTrade, RiskRules } from "@/lib/trading/types";
 export type ActionState = { error?: string; message?: string } | undefined;
 
 const DEMO = "This is the demo. Connect a Supabase project to save changes (see the README).";
-
-const safeNext = (v: FormDataEntryValue | null) => {
-  const s = String(v ?? "");
-  return s.startsWith("/") && !s.startsWith("//") ? s : "/dashboard";
-};
-
-export async function signIn(_: ActionState, form: FormData): Promise<ActionState> {
-  if (isDemo) redirect("/dashboard");
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
-    email: String(form.get("email") ?? "").trim(),
-    password: String(form.get("password") ?? ""),
-  });
-  if (error) return { error: error.message };
-  redirect(safeNext(form.get("next")));
-}
-
-export async function signUp(_: ActionState, form: FormData): Promise<ActionState> {
-  if (isDemo) redirect("/dashboard");
-  const password = String(form.get("password") ?? "");
-  if (password.length < 8) return { error: "Use at least 8 characters for your password." };
-  const h = await headers();
-  const origin = h.get("origin") ?? `https://${h.get("host")}`;
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({
-    email: String(form.get("email") ?? "").trim(),
-    password,
-    options: { emailRedirectTo: `${origin}/auth/confirm?next=/dashboard` },
-  });
-  if (error) return { error: error.message };
-  if (data.session) redirect("/dashboard");
-  return { message: "Check your email for a link to confirm your account." };
-}
-
-export async function signOut() {
-  if (!isDemo) {
-    const supabase = await createClient();
-    await supabase.auth.signOut();
-  }
-  redirect("/");
-}
 
 const MAX_IMPORT = 5000;
 

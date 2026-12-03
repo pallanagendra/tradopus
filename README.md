@@ -23,7 +23,22 @@ Without Supabase settings the app runs in **demo mode** with sample MES and MNQ 
 1. Create a project at [supabase.com](https://supabase.com).
 2. Run the files in `supabase/migrations/` in order in the SQL editor (or `supabase db push` with the Supabase CLI).
 3. Copy `.env.example` to `.env.local` and fill in the project URL and publishable (anon) key from Project Settings > API.
-4. In Authentication > URL Configuration, set the Site URL to your app's address and add `<your address>/auth/confirm` to the redirect URLs.
+4. In Authentication > URL Configuration, set the Site URL to your app's address and add `<your address>/auth/confirm` to the redirect URLs (add `http://localhost:3000/auth/confirm` too for local work).
+5. Google sign-in: create an OAuth client (Web application) in Google Cloud Console, add `https://<project-ref>.supabase.co/auth/v1/callback` as its redirect URI, then paste the client ID and secret into Authentication > Sign In / Providers > Google.
+6. Email: keep "Confirm email" on. Supabase's built-in mailer is rate limited, so connect your own SMTP (Resend, Postmark, SES) under Authentication > Emails before real users sign up, and edit the templates there to carry the Tradopus name.
+
+### Sign-in flows
+
+| Flow | Starts at | Email link lands on |
+| --- | --- | --- |
+| Email and password | `/login` | |
+| Create account | `/login?mode=signup` | `/auth/confirm` then `/welcome` |
+| Magic link | `/login?mode=magic` | `/auth/confirm` then the page they wanted |
+| Google | button on `/login` | `/auth/confirm` then the page they wanted |
+| Forgot password | `/login?mode=forgot` | `/auth/confirm` then `/reset-password` |
+| Change email | `/settings` | `/auth/confirm` then `/settings` |
+
+New users go through `/welcome` (name, experience, markets, platforms, time zone, first account) once before reaching the app. A database trigger makes an empty profile for every new user, however they signed up.
 
 On Vercel, add the same two environment variables to the project.
 

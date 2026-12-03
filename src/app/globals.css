@@ -121,3 +121,53 @@ table.ledger { width: 100%; border-collapse: collapse; font-size: 14px; }
 .demo a { color: inherit; }
 .empty { padding: 40px 0; color: var(--mute); }
 pre.sample { overflow-x: auto; background: var(--mist); padding: 12px; border-radius: 8px; font-size: 13px; }
+
+/* sign in, sign up, onboarding */
+.auth { min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+.auth-brand { background: var(--up); color: #fff; padding: clamp(24px, 5vw, 56px); display: flex; flex-direction: column; justify-content: space-between; gap: 32px; }
+.auth-brand h2 { font-size: clamp(30px, 3.6vw, 44px); line-height: 1.05; margin: 0; }
+.auth-brand ul { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 10px; font-size: 15px; }
+.auth-brand li { display: flex; gap: 10px; align-items: baseline; }
+.auth-brand li::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 2px; background: #fff; transform: translateY(-1px); }
+.auth-main { display: grid; place-items: center; padding: clamp(24px, 5vw, 56px) max(16px, 5vw); }
+.auth-card { width: min(420px, 100%); }
+.auth-card h1 { font-size: clamp(28px, 3.2vw, 36px); }
+.auth-card .input { width: 100%; }
+.auth-card .btn { width: 100%; margin-top: 18px; }
+.oauth { background: var(--panel); color: var(--ink); border: 1px solid var(--line); }
+.oauth:hover { background: var(--mist); }
+.or { display: flex; align-items: center; gap: 12px; color: var(--mute); font-size: 13px; margin: 18px 0 2px; }
+.or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.tabs { display: flex; gap: 4px; background: var(--mist); border-radius: 10px; padding: 4px; margin: 18px 0 4px; }
+.tabs a { flex: 1; text-align: center; text-decoration: none; padding: 7px 10px; border-radius: 7px; font-weight: 500; font-size: 14px; color: var(--mute); }
+.tabs a[aria-current="page"] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+.pw { position: relative; }
+.pw .input { width: 100%; padding-right: 64px; }
+.pw button { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); font: inherit; font-size: 13px; background: none; border: 0; color: var(--mute); cursor: pointer; padding: 6px 8px; }
+.meter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
+.meter i { height: 4px; border-radius: 2px; background: var(--line); }
+.meter i.on { background: var(--up); }
+.meter i.on.weak { background: var(--down); }
+.note { border-radius: 8px; padding: 10px 12px; font-size: 14px; margin-top: 16px; }
+.note.err { background: color-mix(in srgb, var(--down) 12%, var(--panel)); color: var(--downink); }
+.note.ok { background: var(--mist); color: var(--ink); }
+.check { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--mute); margin-top: 14px; }
+.check input { margin-top: 3px; accent-color: var(--up); }
+.steps { display: flex; gap: 6px; margin: 18px 0 6px; }
+.steps i { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
+.steps i.on { background: var(--up); }
+@media (max-width: 860px) {
+  .auth { grid-template-columns: minmax(0, 1fr); }
+  .auth-brand { padding-block: 20px; }
+  .auth-brand .more { display: none; }
+}
+.auth-card .input, .auth-card .select { min-height: 44px; border-radius: 10px; transition: border-color 0.15s, box-shadow 0.15s; }
+.auth-card .input:focus-visible, .auth-card .select:focus-visible { outline: none; border-color: var(--up); box-shadow: 0 0 0 3px color-mix(in srgb, var(--up) 22%, transparent); }
+.auth-card .btn { min-height: 44px; border-radius: 10px; transition: transform 0.05s, background 0.15s; }
+.auth-card .btn:active:not(:disabled) { transform: translateY(1px); }
+.auth-brand { background: radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, #fff 18%, var(--up)) 0%, var(--up) 45%, color-mix(in srgb, #000 22%, var(--up)) 100%); }
+.preview { margin-top: 28px; background: rgb(255 255 255 / 0.12); border: 1px solid rgb(255 255 255 / 0.25); border-radius: 14px; padding: 16px; backdrop-filter: blur(6px); max-width: 420px; }
+.preview .k { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.preview .k b { display: block; font: 500 20px var(--font-display-face), sans-serif; letter-spacing: -0.02em; }
+.preview .k span { font-size: 12px; opacity: 0.85; }
+.preview svg { display: block; width: 100%; height: 64px; margin-top: 12px; }
