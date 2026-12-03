@@ -1,0 +1,140 @@
+import "server-only";
+import { cache } from "react";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { isDemo } from "@/lib/supabase/env";
+import { rootSymbol } from "@/lib/trading/instruments";
+import { sampleTrades } from "@/lib/trading/sample";
+import type { Account, Grade, Trade } from "@/lib/trading/types";
+
+export interface Viewer {
+  id: string;
+  email: string | null;
+  demo: boolean;
+}
+
+/** The signed-in user, or the demo viewer when Supabase isn't configured. Redirects to sign in otherwise. */
+export const requireViewer = cache(async (): Promise<Viewer> => {
+  if (isDemo) return { id: "demo", email: null, demo: true };
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (!claims?.sub) redirect("/login");
+  return { id: claims.sub, email: (claims.email as string) ?? null, demo: false };
+});
+
+interface TradeRow {
+  id: string;
+  account_id: string | null;
+  symbol: string;
+  side: "long" | "short";
+  qty: number | string;
+  entry_price: number | string | null;
+  exit_price: number | string | null;
+  opened_at: string;
+  closed_at: string;
+  fees: number | string;
+  pnl: number | string;
+  setup: string | null;
+  tags: string[] | null;
+  mistakes: string[] | null;
+  notes: string | null;
+  grade: Grade | null;
+  source: string | null;
+}
+
+const n = (v: number | string | null) => (v == null ? null : Number(v));
+const ts = (v: string) => v.slice(0, 19);
+
+export function rowToTrade(r: TradeRow): Trade {
+  return {
+    id: r.id,
+    accountId: r.account_id,
+    symbol: r.symbol,
+    side: r.side,
+    qty: Number(r.qty),
+    entryPrice: n(r.entry_price),
+    exitPrice: n(r.exit_price),
+    openedAt: ts(r.opened_at),
+    closedAt: ts(r.closed_at),
+    fees: Number(r.fees),
+    pnl: Number(r.pnl),
+    setup: r.setup,
+    tags: r.tags ?? [],
+    mistakes: r.mistakes ?? [],
+    notes: r.notes,
+    grade: r.grade,
+    source: r.source,
+  };
+}
+
+/** All of the viewer's trades, oldest first. */
+export const getAllTrades = cache(async (): Promise<Trade[]> => {
+  const viewer = await requireViewer();
+  if (viewer.demo) return sampleTrades();
+  const supabase = await createClient();
+  const out: Trade[] = [];
+  const page = 1000;
+  for (let from = 0; ; from += page) {
+    const { data, error } = await supabase
+      .from("trades")
+      .select("*")
+      .order("closed_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, from + page - 1);
+    if (error) throw new Error(error.message);
+    out.push(...(data as TradeRow[]).map(rowToTrade));
+    if (!data || data.length < page) break;
+  }
+  return out;
+});
+
+export const getAccounts = cache(async (): Promise<Account[]> => {
+  const viewer = await requireViewer();
+  if (viewer.demo) return [];
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("accounts").select("id,name,broker").order("name");
+  if (error) throw new Error(error.message);
+  return data as Account[];
+});
+
+export async function getTrade(id: string): Promise<Trade | null> {
+  const all = await getAllTrades();
+  return all.find((t) => t.id === id) ?? null;
+}
+
+export interface Filters {
+  account?: string;
+  symbol?: string;
+  month?: string;
+  day?: string;
+  q?: string;
+}
+
+export function readFilters(sp: Record<string, string | string[] | undefined>): Filters {
+  const one = (k: string) => {
+    const v = sp[k];
+    return (Array.isArray(v) ? v[0] : v) || undefined;
+  };
+  return { account: one("account"), symbol: one("symbol"), month: one("month"), day: one("day"), q: one("q") };
+}
+
+export function applyFilters(list: Trade[], f: Filters): Trade[] {
+  const q = f.q?.trim().toLowerCase();
+  return list.filter(
+    (t) =>
+      (!f.account || t.accountId === f.account) &&
+      (!f.symbol || rootSymbol(t.symbol) === f.symbol) &&
+      (!f.month || t.closedAt.startsWith(f.month)) &&
+      (!f.day || t.closedAt.startsWith(f.day)) &&
+      (!q || [t.symbol, t.side, t.setup, t.notes, ...t.tags, ...t.mistakes].join(" ").toLowerCase().includes(q)),
+  );
+}
+
+/** Values for the filter menus, from all of the viewer's trades. */
+export function filterOptions(list: Trade[]) {
+  return {
+    symbols: [...new Set(list.map((t) => rootSymbol(t.symbol)))].sort(),
+    months: [...new Set(list.map((t) => t.closedAt.slice(0, 7)))].sort().reverse(),
+  };
+}

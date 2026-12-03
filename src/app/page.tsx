@@ -1,69 +1,77 @@
-import Image from "next/image";
+import Link from "next/link";
+import { Logo } from "@/components/Logo";
+import { FORMATS } from "@/lib/trading/importers";
+import { isDemo } from "@/lib/supabase/env";
+
+const FEATURES: [string, string][] = [
+  ["Import from your platform", "Drop in a CSV from Tradovate, NinjaTrader, Rithmic, TopstepX, Interactive Brokers, thinkorswim, Webull or TradeStation. Fills are rebuilt into round trips, and re-imports skip what is already there."],
+  ["See the numbers that matter", "Net P&L after fees, win rate, profit factor, expectancy, drawdown, and a calendar of every trading day."],
+  ["Find your edge, and your leaks", "Tag each trade with its setup, a grade and any mistakes. Tradopus shows what each setup earns and what each mistake costs."],
+];
 
 export default function Home() {
+  const platforms = [...new Set(FORMATS.filter((f) => !f.id.startsWith("generic")).map((f) => f.name.replace(/ (Performance|Fills \/ Orders|Trades|Executions)$/, "").replace(/ 8$/, "")))];
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <>
+      <header className="band" style={{ paddingBlock: 16 }}>
+        <div className="wrap topbar">
+          <Logo />
+          <nav style={{ display: "flex", gap: 10 }}>
+            <Link className="btn ghost" href={isDemo ? "/dashboard" : "/login"}>Sign in</Link>
+            <Link className="btn" href={isDemo ? "/dashboard" : "/login?mode=signup"}>Start your journal</Link>
+          </nav>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+      </header>
+      <main>
+        <section className="band" style={{ background: "var(--up)", color: "#fff", paddingBlock: "clamp(48px, 8vw, 110px)" }}>
+          <div className="wrap" style={{ display: "grid", gap: 24, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 420px), 1fr))", alignItems: "end" }}>
+            <div>
+              <h1 style={{ fontSize: "clamp(40px, 6vw, 72px)", margin: 0 }}>Every trade, reviewed.</h1>
+              <p style={{ fontSize: 19, maxWidth: "34ch", marginTop: 18 }}>
+                Tradopus turns your broker exports into a journal that shows which setups pay and which habits cost you.
+              </p>
+              <p style={{ marginTop: 26, display: "flex", gap: 10, flexWrap: "wrap" }}>
+                <Link className="btn" href={isDemo ? "/dashboard" : "/login?mode=signup"} style={{ background: "#0b0b10", color: "#fff" }}>Start your journal</Link>
+                <Link className="btn" href="/dashboard" style={{ background: "transparent", color: "#fff", border: "1px solid rgba(255,255,255,.6)" }}>See the dashboard</Link>
+              </p>
+            </div>
+            <dl style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 0, margin: 0, borderTop: "1px solid rgba(255,255,255,.6)" }}>
+              {[["Profit factor", "2.36"], ["Win rate", "64%"], ["Mistakes cost", "−$995"]].map(([k, v]) => (
+                <div key={k} style={{ padding: "12px 12px 0 0" }}>
+                  <dt style={{ fontSize: 13, opacity: 0.88 }}>{k}</dt>
+                  <dd className="fig" style={{ margin: 0, color: "#fff" }}>{v}</dd>
+                </div>
+              ))}
+              <p style={{ gridColumn: "1 / -1", fontSize: 13, opacity: 0.88, margin: "8px 0 0" }}>From the sample journal.</p>
+            </dl>
+          </div>
+        </section>
+        <section className="band">
+          <div className="wrap" style={{ display: "grid", gap: 28, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))" }}>
+            {FEATURES.map(([t, d]) => (
+              <div key={t} className="panel">
+                <h2>{t}</h2>
+                <p className="sub">{d}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+        <section className="band" style={{ background: "var(--mist)" }}>
+          <div className="wrap">
+            <h2>Works with the platforms you trade on</h2>
+            <p style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: 0 }}>
+              {platforms.map((p) => <span key={p} className="chip" style={{ background: "var(--bg)", fontSize: 15, padding: "6px 12px" }}>{p}</span>)}
+              <span className="chip" style={{ background: "var(--bg)", fontSize: 15, padding: "6px 12px" }}>Any CSV with entries and exits</span>
+            </p>
+          </div>
+        </section>
       </main>
-    </div>
+      <footer className="band" style={{ borderTop: "1px solid var(--line)" }}>
+        <div className="wrap topbar sub" style={{ fontSize: 14 }}>
+          <span>© 2026 Tradopus</span>
+          <span>Trading involves risk. Tradopus is a journal, not financial advice.</span>
+        </div>
+      </footer>
+    </>
   );
 }

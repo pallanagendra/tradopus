@@ -1,9 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Every app page is per-user and read at request time, so Cache Components is left off for now.
   turbopack: {
     rules: {
       "*.css": {
