@@ -4,8 +4,9 @@ import { Breakdown } from "@/components/Breakdown";
 import { EquityCurve } from "@/components/EquityCurve";
 import { Kpis } from "@/components/Kpis";
 import { MonthCalendar } from "@/components/MonthCalendar";
-import { applyFilters, getAllTrades, readFilters } from "@/lib/data";
+import { applyFilters, getAllTrades, getPlaybooks, readFilters } from "@/lib/data";
 import { money, rangeLabel } from "@/lib/format";
+import { followedPlan, rStats } from "@/lib/trading/risk";
 import { byClose, computeStats, dailyPnl, equityCurve, groupStats } from "@/lib/trading/stats";
 import { TitleRow } from "../Toolbar";
 
@@ -41,6 +42,11 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
   const mistakeNet = list.filter((t) => t.mistakes.length).reduce((a, t) => a + t.pnl, 0);
   const best = setups[0];
   const days = Object.fromEntries(dailyPnl(list));
+  const playbooks = new Map((await getPlaybooks()).map((p) => [p.name, p]));
+  const judged = list.filter((t) => followedPlan(t, playbooks) != null);
+  const keptNet = judged.filter((t) => followedPlan(t, playbooks)).reduce((a, t) => a + t.pnl, 0);
+  const brokeNet = judged.filter((t) => !followedPlan(t, playbooks)).reduce((a, t) => a + t.pnl, 0);
+  const rs = rStats(list);
   const title = `${s.net >= 0 ? "Up" : "Down"} ${money(Math.abs(s.net)).replace(/^[+−]/, "")} across ${s.n} trade${s.n === 1 ? "" : "s"}`;
 
   return (
@@ -51,6 +57,8 @@ export default async function Dashboard({ searchParams }: PageProps<"/dashboard"
           {rangeLabel(sorted[0].closedAt, sorted[sorted.length - 1].closedAt)}.
           {best ? ` Best setup: ${best[0]} at ${money(best[1].net)}.` : ""}
           {mistakeNet < 0 ? ` Trades tagged with a mistake netted ${money(mistakeNet)}.` : ""}
+          {judged.length ? ` Following your playbook rules: ${money(keptNet)}; breaking one: ${money(brokeNet)}.` : ""}
+          {rs.counted ? ` Average ${rs.avgR >= 0 ? "+" : "−"}${Math.abs(rs.avgR).toFixed(2)}R per trade with a stop.` : ""}
         </p>
       </TitleRow>
       <Kpis s={s} />

@@ -2,6 +2,9 @@ import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { FORMATS } from "@/lib/trading/importers";
 import { isDemo } from "@/lib/supabase/env";
+import { money, pct, pf } from "@/lib/format";
+import { sampleTrades } from "@/lib/trading/sample";
+import { computeStats } from "@/lib/trading/stats";
 
 const FEATURES: [string, string][] = [
   ["Import from your platform", "Drop in a CSV from Tradovate, NinjaTrader, Rithmic, TopstepX, Interactive Brokers, thinkorswim, Webull or TradeStation. Fills are rebuilt into round trips, and re-imports skip what is already there."],
@@ -10,6 +13,9 @@ const FEATURES: [string, string][] = [
 ];
 
 export default function Home() {
+  const sample = sampleTrades();
+  const ss = computeStats(sample);
+  const mistakeCost = sample.filter((t) => t.mistakes.length).reduce((a, t) => a + t.pnl, 0);
   const platforms = [...new Set(FORMATS.filter((f) => !f.id.startsWith("generic")).map((f) => f.name.replace(/ (Performance|Fills \/ Orders|Trades|Executions)$/, "").replace(/ 8$/, "")))];
   return (
     <>
@@ -36,7 +42,7 @@ export default function Home() {
               </p>
             </div>
             <dl style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 0, margin: 0, borderTop: "1px solid rgba(255,255,255,.6)" }}>
-              {[["Profit factor", "2.36"], ["Win rate", "64%"], ["Mistakes cost", "−$995"]].map(([k, v]) => (
+              {[["Profit factor", pf(ss.profitFactor)], ["Win rate", pct(ss.winRate)], ["Mistakes cost", money(mistakeCost)]].map(([k, v]) => (
                 <div key={k} style={{ padding: "12px 12px 0 0" }}>
                   <dt style={{ fontSize: 13, opacity: 0.88 }}>{k}</dt>
                   <dd className="fig" style={{ margin: 0, color: "#fff" }}>{v}</dd>

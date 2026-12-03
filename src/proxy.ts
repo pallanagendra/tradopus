@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { isDemo, SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 
-const APP_PATHS = ["/dashboard", "/trades", "/reports", "/import", "/settings"];
+const APP_PATHS = ["/dashboard", "/trades", "/reports", "/import", "/playbooks", "/risk", "/settings"];
 
 /** Refreshes the Supabase session cookie on each request and sends signed-out visitors of app pages to sign in. */
 export async function proxy(request: NextRequest) {

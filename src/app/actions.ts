@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isDemo } from "@/lib/supabase/env";
-import type { Grade, ImportedTrade } from "@/lib/trading/types";
+import type { Grade, ImportedTrade, RiskRules } from "@/lib/trading/types";
 
 export type ActionState = { error?: string; message?: string } | undefined;
 
@@ -115,12 +115,23 @@ export async function importTrades(input: {
 }
 
 const GRADES = new Set(["A", "B", "C", "D"]);
-const cleanList = (v: unknown) =>
-  Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === "string").map((x) => x.trim().slice(0, 60)).filter(Boolean))].slice(0, 30) : [];
+const cleanList = (v: unknown, max = 60) =>
+  Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === "string").map((x) => x.trim().slice(0, max)).filter(Boolean))].slice(0, 30) : [];
+const finiteOrNull = (v: unknown) => (typeof v === "number" && isFinite(v) ? v : null);
+const positiveOrNull = (v: unknown) => (typeof v === "number" && isFinite(v) && v > 0 ? v : null);
 
 export async function updateJournal(
   id: string,
-  patch: { setup?: string | null; tags?: string[]; mistakes?: string[]; notes?: string | null; grade?: Grade | null },
+  patch: {
+    setup?: string | null;
+    tags?: string[];
+    mistakes?: string[];
+    notes?: string | null;
+    grade?: Grade | null;
+    stopPrice?: number | null;
+    plannedRisk?: number | null;
+    rulesFollowed?: string[];
+  },
 ): Promise<{ error?: string }> {
   if (isDemo) return { error: DEMO };
   const row: Record<string, unknown> = {};
@@ -129,6 +140,9 @@ export async function updateJournal(
   if ("mistakes" in patch) row.mistakes = cleanList(patch.mistakes);
   if ("notes" in patch) row.notes = patch.notes?.slice(0, 20000) || null;
   if ("grade" in patch) row.grade = patch.grade && GRADES.has(patch.grade) ? patch.grade : null;
+  if ("stopPrice" in patch) row.stop_price = finiteOrNull(patch.stopPrice);
+  if ("plannedRisk" in patch) row.planned_risk = positiveOrNull(patch.plannedRisk);
+  if ("rulesFollowed" in patch) row.rules_followed = cleanList(patch.rulesFollowed, 200);
   const supabase = await createClient();
   const { error } = await supabase.from("trades").update(row).eq("id", id);
   if (error) return { error: error.message };
@@ -143,4 +157,50 @@ export async function deleteTrade(id: string): Promise<{ error?: string }> {
   if (error) return { error: error.message };
   revalidatePath("/", "layout");
   redirect("/trades");
+}
+
+export async function savePlaybook(input: { id?: string; name: string; description: string; rules: string[] }): Promise<{ error?: string; id?: string }> {
+  if (isDemo) return { error: DEMO };
+  const name = input.name.trim().slice(0, 80);
+  if (!name) return { error: "Give the playbook a name." };
+  const row = { name, description: input.description.trim().slice(0, 2000) || null, rules: cleanList(input.rules, 200) };
+  const supabase = await createClient();
+  if (input.id) {
+    const { data: old } = await supabase.from("playbooks").select("name").eq("id", input.id).single();
+    const { error } = await supabase.from("playbooks").update(row).eq("id", input.id);
+    if (error) return { error: error.code === "23505" ? "You already have a playbook with that name." : error.message };
+    // Trades refer to a playbook by its name, so a rename carries over to them.
+    if (old && old.name !== name) await supabase.from("trades").update({ setup: name }).eq("setup", old.name);
+    revalidatePath("/", "layout");
+    return { id: input.id };
+  }
+  const { data, error } = await supabase.from("playbooks").insert(row).select("id").single();
+  if (error) return { error: error.code === "23505" ? "You already have a playbook with that name." : error.message };
+  revalidatePath("/", "layout");
+  return { id: data.id };
+}
+
+export async function deletePlaybook(id: string): Promise<{ error?: string }> {
+  if (isDemo) return { error: DEMO };
+  const supabase = await createClient();
+  const { error } = await supabase.from("playbooks").delete().eq("id", id);
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return {};
+}
+
+export async function saveAccountRules(id: string, rules: RiskRules): Promise<{ error?: string }> {
+  if (isDemo) return { error: DEMO };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("accounts")
+    .update({
+      daily_loss_limit: positiveOrNull(rules.dailyLossLimit),
+      max_risk_per_trade: positiveOrNull(rules.maxRiskPerTrade),
+      max_contracts: positiveOrNull(rules.maxContracts),
+    })
+    .eq("id", id);
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return {};
 }

@@ -1,9 +1,25 @@
 import { POINT_VALUE } from "./instruments";
-import type { Grade, Trade } from "./types";
+import type { Account, Grade, Playbook, Trade } from "./types";
 
 const p2 = (n: number) => String(n).padStart(2, "0");
 const iso = (d: Date) =>
   `${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}-${p2(d.getUTCDate())}T${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:00`;
+
+export const SAMPLE_PLAYBOOKS: Playbook[] = [
+  { id: "pb-orb", name: "Opening range break", description: "Trade the first clean break of the 15-minute opening range.", rules: ["Range set in the first 15 minutes", "5-minute close outside the range", "Volume above average on the break", "Stop on the other side of the range"] },
+  { id: "pb-vwap", name: "VWAP reclaim", description: "Price loses VWAP, reclaims it and holds the retest.", rules: ["5-minute close back across VWAP", "Retest of VWAP holds", "Stop beyond the retest", "Target the prior swing"] },
+  { id: "pb-poc", name: "POC rejection", description: "Fade a tag of the prior day's point of control.", rules: ["Tag of prior day POC", "Rejection wick on the 5-minute", "Delta diverges from price", "Stop beyond the wick"] },
+  { id: "pb-trend", name: "Trend pullback", description: "Join the trend on a pullback to the 20 EMA.", rules: ["Higher timeframe trend agrees", "Pullback to the 20 EMA", "Entry on the first reversal bar", "Stop past the pullback extreme"] },
+];
+
+export const SAMPLE_ACCOUNT: Account = {
+  id: "sample-account",
+  name: "Sample account",
+  broker: "Sample",
+  dailyLossLimit: 200,
+  maxRiskPerTrade: 125,
+  maxContracts: 3,
+};
 
 /** Invented MES/MNQ trades for demo mode, Oct 1 to Nov 30 2026. Deterministic. */
 export function sampleTrades(): Trade[] {
@@ -62,7 +78,11 @@ export function sampleTrades(): Trade[] {
       pts = Math.round(pts * 4) / 4;
       px[sym] += (r() - 0.48) * (sym === "MES" ? 30 : 110);
       const entry = Math.round(px[sym] * 4) / 4;
-      const exit = entry + pts * (side === "long" ? 1 : -1);
+      const dir = side === "long" ? 1 : -1;
+      const exit = entry + pts * dir;
+      const stopPrice = Math.round((entry - risk * dir) * 4) / 4;
+      const rules = SAMPLE_PLAYBOOKS.find((p) => p.name === setup)!.rules;
+      const rulesFollowed = mistakes.length || r() < 0.15 ? rules.filter(() => r() < 0.6) : rules;
       const o = new Date(d);
       o.setUTCMinutes(mins);
       const c = new Date(o);
@@ -74,7 +94,7 @@ export function sampleTrades(): Trade[] {
       const grade: Grade = mistakes.length ? (win ? "B" : "D") : win ? "A" : "C";
       out.push({
         id: `sample-${id++}`,
-        accountId: null,
+        accountId: SAMPLE_ACCOUNT.id,
         symbol: sym === "MES" ? "MESZ6" : "MNQZ6",
         side,
         qty,
@@ -90,6 +110,9 @@ export function sampleTrades(): Trade[] {
         notes,
         grade,
         source: "sample",
+        stopPrice,
+        plannedRisk: null,
+        rulesFollowed,
       });
     }
   }

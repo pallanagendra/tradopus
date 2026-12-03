@@ -7,6 +7,8 @@ const ITEMS = [
   ["/dashboard", "Dashboard"],
   ["/trades", "Trades"],
   ["/reports", "Reports"],
+  ["/playbooks", "Playbooks"],
+  ["/risk", "Risk"],
   ["/import", "Import"],
 ] as const;
 
@@ -23,7 +25,7 @@ export function AppNav() {
   return (
     <nav className="nav" aria-label="Main">
       {ITEMS.map(([href, label]) => (
-        <Link key={href} href={href === "/import" ? href : href + qs} aria-current={path.startsWith(href) ? "page" : undefined}>
+        <Link key={href} href={href === "/import" || href === "/playbooks" ? href : href + qs} aria-current={path.startsWith(href) ? "page" : undefined}>
           {label}
         </Link>
       ))}
