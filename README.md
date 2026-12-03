@@ -1,5 +1,7 @@
 # Tradopus
 
+**See your edge. Master your trades.**
+
 A trading journal for futures and stock traders. Import trades from your platform's CSV export, then see net P&L, win rate, profit factor, expectancy, drawdown, a daily P&L calendar, and what each setup earns and each mistake costs. Every trade can carry a setup, an A to D grade, mistakes, tags and notes.
 
 Built with Next.js 16 (App Router), Supabase (Postgres, auth, row level security) and Tailwind CSS 4.

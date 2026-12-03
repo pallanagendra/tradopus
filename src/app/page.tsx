@@ -26,9 +26,9 @@ export default function Home() {
         <section className="band" style={{ background: "var(--up)", color: "#fff", paddingBlock: "clamp(48px, 8vw, 110px)" }}>
           <div className="wrap" style={{ display: "grid", gap: 24, gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 420px), 1fr))", alignItems: "end" }}>
             <div>
-              <h1 style={{ fontSize: "clamp(40px, 6vw, 72px)", margin: 0 }}>Every trade, reviewed.</h1>
+              <h1 style={{ fontSize: "clamp(40px, 6vw, 72px)", margin: 0 }}>See your edge. Master your trades.</h1>
               <p style={{ fontSize: 19, maxWidth: "34ch", marginTop: 18 }}>
-                Tradopus turns your broker exports into a journal that shows which setups pay and which habits cost you.
+                Tradopus turns your broker exports into a trading journal and performance analytics that show which setups pay and which habits cost you.
               </p>
               <p style={{ marginTop: 26, display: "flex", gap: 10, flexWrap: "wrap" }}>
                 <Link className="btn" href={isDemo ? "/dashboard" : "/login?mode=signup"} style={{ background: "#0b0b10", color: "#fff" }}>Start your journal</Link>

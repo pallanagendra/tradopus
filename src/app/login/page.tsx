@@ -14,6 +14,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <div style={{ width: "min(400px, 100%)" }}>
         <Link href="/" style={{ textDecoration: "none" }}><Logo /></Link>
         <h1 style={{ marginTop: 28, fontSize: 34 }}>{mode === "signup" ? "Create your journal" : "Sign in"}</h1>
+        <p className="sub">See your edge. Master your trades.</p>
         <LoginForm mode={mode} next={next} />
         <p className="sub" style={{ marginTop: 18, fontSize: 14 }}>
           {mode === "signup" ? (
