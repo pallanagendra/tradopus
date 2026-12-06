@@ -64,7 +64,7 @@ a { color: inherit; }
 .btn.green { background: var(--up); color: #fff; }
 .label { display: block; font-size: 13px; color: var(--mute); margin: 14px 0 6px; }
 .toggle { font: inherit; background: var(--mist); color: var(--ink); border: 1px solid transparent; border-radius: 8px; min-height: 36px; padding: 5px 12px; margin: 0 6px 6px 0; cursor: pointer; }
-.toggle[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.toggle[aria-pressed="true"], .toggle[aria-checked="true"] { background: var(--ink); color: var(--bg); }
 .toggle.mistake[aria-pressed="true"] { background: var(--down); color: #fff; }
 .chip { display: inline-block; font-size: 13px; padding: 2px 8px; border-radius: 999px; background: var(--mist); margin: 0 4px 4px 0; white-space: nowrap; }
 .chip.mistake { background: color-mix(in srgb, var(--down) 14%, var(--panel)); color: var(--downink); }
