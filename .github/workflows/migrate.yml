@@ -3,6 +3,7 @@ name: Database migrations
 # Applies supabase/migrations to the matching Supabase project when they change:
 #   dev branch  -> "dev" GitHub environment
 #   main branch -> "production" GitHub environment (add required reviewers so it waits for approval)
+# db push runs with --yes: the approval is the GitHub environment review, not a terminal prompt.
 # A branch whose environment has no SUPABASE_PROJECT_REF yet is skipped, not failed.
 on:
   push:
@@ -48,4 +49,4 @@ jobs:
         name: Show pending migrations
         run: supabase migration list --remote
       - if: steps.cfg.outputs.ready == 'true'
-        run: supabase db push --remote
+        run: supabase db push --remote --yes
