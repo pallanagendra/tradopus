@@ -1,0 +1,31 @@
+# Manual deploy: Actions → "Redeploy" → Run workflow. Pick the branch or tag (an older tag rolls back)
+# and where to send it.
+name: Redeploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to deploy
+        type: choice
+        options: [dev, production]
+        default: dev
+
+permissions:
+  contents: read
+  deployments: write
+
+concurrency:
+  group: redeploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: checks
+    uses: ./.github/workflows/deploy-env.yml
+    with:
+      environment: ${{ inputs.environment }}
+    secrets: inherit

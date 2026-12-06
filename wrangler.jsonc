@@ -1,0 +1,21 @@
+// Cloudflare Workers config for Tradopus (built with @opennextjs/cloudflare).
+//   Production: worker "tradopus"     → tradopus.com, www.tradopus.com (custom domains added in the dashboard)
+//   Dev:        worker "tradopus-dev" → dev.tradopus.com             (wrangler deploy --env dev)
+// The app's settings (Supabase URL and key, NEXT_PUBLIC_APP_ENV, NEXT_PUBLIC_SITE_URL) are baked in at
+// build time from GitHub environment variables, so no runtime vars are needed here.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tradopus",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "tradopus" }],
+  "observability": { "enabled": true },
+  "env": {
+    "dev": {
+      "name": "tradopus-dev",
+      "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "tradopus-dev" }]
+    }
+  }
+}

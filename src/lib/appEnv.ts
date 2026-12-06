@@ -1,4 +1,4 @@
-/** Which deployment this is: "production", "test" or "dev". Set NEXT_PUBLIC_APP_ENV per environment in Vercel. */
+/** Which deployment this is: "production", "test" or "dev". The deploy workflow sets NEXT_PUBLIC_APP_ENV for each environment at build time. */
 export type AppEnv = "production" | "test" | "dev";
 
 const raw = (process.env.NEXT_PUBLIC_APP_ENV ?? "").toLowerCase();

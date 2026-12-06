@@ -40,7 +40,7 @@ Without Supabase settings the app runs in **demo mode** with sample MES and MNQ 
 
 New users go through `/welcome` (name, experience, markets, platforms, time zone, first account) once before reaching the app. A database trigger makes an empty profile for every new user, however they signed up.
 
-On Vercel, add the same two environment variables to the project.
+Hosting is Cloudflare Workers through the OpenNext adapter. `npm run preview` runs the Workers build locally.
 
 ## Deploying
 
