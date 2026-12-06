@@ -92,6 +92,8 @@ Go to **Actions > Database migrations > Run workflow** and run it once on `dev`,
 1. Branch from `dev`, open a pull request into `dev`, and merge it when CI is green. dev.tradopus.com updates in a few minutes.
 2. When Dev looks right, open a pull request from `dev` into `main`. tradopus.com updates once you approve the deploy.
 
+When you add a table in a new migration, grant `authenticated` access to it and turn on row level security in the same file, as `20261206000000_table_grants.sql` does. New Supabase projects don't grant API access to tables automatically.
+
 To roll back the app, run **Actions > Redeploy** with an older commit or tag and pick `production`. You can also use the Worker's **Deployments** tab in Cloudflare and choose **Rollback**. Database migrations don't roll back, so undo a database change by writing a new migration.
 
 Run it like Cloudflare does on your own machine: `npm run preview` builds with OpenNext and serves it on the Workers runtime.
