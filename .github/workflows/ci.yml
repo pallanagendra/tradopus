@@ -1,13 +1,13 @@
 name: CI
 
+# Runs on every pull request, and as the first step of each deploy (deploy.yml calls it).
 on:
   pull_request:
-  push:
-    branches: [main, dev]
+  workflow_call:
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:

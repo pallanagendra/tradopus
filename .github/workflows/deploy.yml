@@ -1,0 +1,43 @@
+# The pipeline (same design as the Pegboard and Dino Run repos):
+#
+#   feature branch ──PR──▶ dev ──push──▶ [checks] ──▶ Dev         (worker "tradopus-dev" → dev.tradopus.com)
+#                           │
+#                           └──PR──▶ main ──push──▶ [checks] ──▶ Production (worker "tradopus" → tradopus.com)
+#
+# Production waits for "Approve and deploy" when the "production" GitHub environment has Required reviewers on.
+name: Deploy
+
+on:
+  push:
+    branches: [dev, main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+
+concurrency:
+  group: deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  deployments: write
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  dev:
+    if: github.ref_name == 'dev'
+    needs: checks
+    uses: ./.github/workflows/deploy-env.yml
+    with:
+      environment: dev
+    secrets: inherit
+
+  production:
+    if: github.ref_name == 'main'
+    needs: checks
+    uses: ./.github/workflows/deploy-env.yml
+    with:
+      environment: production
+    secrets: inherit

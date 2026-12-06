@@ -1,0 +1,94 @@
+# Reusable job: build Tradopus for one environment, deploy it to Cloudflare Workers, then smoke-test it.
+# Called by deploy.yml and redeploy.yml.
+#
+#   dev         → worker "tradopus-dev" (wrangler --env dev) → dev.tradopus.com
+#   production  → worker "tradopus"                         → tradopus.com, www.tradopus.com
+#
+# Repository secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
+# Variables on each GitHub environment: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, SITE_URL.
+# The NEXT_PUBLIC_ values are baked into the build, so changing one needs a redeploy.
+name: Deploy to an environment
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: dev or production
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  deployments: write
+
+jobs:
+  deploy:
+    name: Deploy to ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ steps.address.outputs.url }}
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      NEXT_PUBLIC_APP_ENV: ${{ inputs.environment }}
+      NEXT_PUBLIC_SITE_URL: ${{ vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Check settings
+        run: |
+          missing=""
+          for v in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY NEXT_PUBLIC_SITE_URL; do
+            [ -z "${!v}" ] && missing="$missing $v"
+          done
+          [ -z "${{ secrets.CLOUDFLARE_API_TOKEN }}" ] && missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -z "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}" ] && missing="$missing CLOUDFLARE_ACCOUNT_ID"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing for '${{ inputs.environment }}':$missing (SITE_URL fills NEXT_PUBLIC_SITE_URL). See docs/DEPLOY.md."
+            exit 1
+          fi
+
+      - name: Build for Cloudflare
+        run: npx opennextjs-cloudflare build
+
+      - name: Deploy to Cloudflare Workers
+        id: deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.171.0"
+          command: deploy ${{ inputs.environment == 'dev' && '--env dev' || '' }}
+
+      - name: Work out the public address
+        id: address
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.deployment-url }}
+        run: |
+          url="${SITE_URL:-$DEPLOYMENT_URL}"
+          echo "url=${url%/}" >> "$GITHUB_OUTPUT"
+          echo "workers_url=${DEPLOYMENT_URL%/}" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke test the live site
+        run: node scripts/smoke.mjs "${{ steps.address.outputs.url }}" "${{ steps.address.outputs.workers_url }}"
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### ${{ inputs.environment }}"
+            echo ""
+            echo "- Address: ${{ steps.address.outputs.url || 'not available' }}"
+            echo "- Workers address: ${{ steps.address.outputs.workers_url || 'not available' }}"
+            echo "- Commit: \`${GITHUB_SHA::7}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

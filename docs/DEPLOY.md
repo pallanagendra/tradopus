@@ -6,15 +6,17 @@
 | --- | --- | --- |
 | Git branch | `dev` | `main` |
 | Web address | dev.tradopus.com | tradopus.com (and www) |
-| Vercel | Preview deployment of `dev` | Production deployment |
+| Cloudflare Worker | `tradopus-dev` | `tradopus` |
 | Supabase project | `tradopus-dev` (Free) | `tradopus-prod` (Free now, Pro at launch) |
 | GitHub environment | `dev` | `production` (needs your approval) |
 | `NEXT_PUBLIC_APP_ENV` | `dev` | `production` |
 
-Code moves one way: from a feature branch to `dev` through a pull request, then from `dev` to `main` through another pull request.
+Code moves one way: from a feature branch to `dev` through a pull request, then from `dev` to `main` through another pull request. This is the same pipeline as Pegboard and Dino Run, except that Tradopus runs on **Cloudflare Workers** instead of Pages, because its pages are built per user on the server.
 
-- Every pull request and push runs the **CI** workflow, which lints, type checks, runs the tests and builds the app.
-- When a push to `dev` or `main` changes `supabase/migrations/`, the **Database migrations** workflow applies the changes to that environment's Supabase project. On Production it waits for your approval in GitHub first.
+- Every pull request runs the **CI** workflow, which lints, type checks, runs the tests and builds the app.
+- Every push to `dev` or `main` runs **Deploy**: CI first, then a build with that environment's settings, `wrangler deploy` to its Worker, and a smoke test of the live site. Production waits for your approval in GitHub.
+- **Redeploy** (Actions tab) deploys any branch or tag by hand, and that is also how you roll back.
+- When a push changes `supabase/migrations/`, the **Database migrations** workflow updates that environment's Supabase project.
 
 Dev shows a small purple "Dev" label in the corner and tells search engines to stay away. Production shows neither.
 
@@ -24,7 +26,7 @@ Dev shows a small purple "Dev" label in the corner and tells search engines to s
   - Free projects pause after a week with no activity, and you can restore them in one click.
   - Free projects have **no backups**. Before real or paying users arrive, upgrade Production to Pro (from $25/month). Pro never pauses and keeps daily backups for 7 days. See [Launch](#launch).
   - [Supabase pricing](https://supabase.com/pricing)
-- **Vercel:** Hobby is free, but it is for personal, non-commercial use. Move to Pro ($20/month) once Tradopus charges users. Everything below works on Hobby. [Vercel environments](https://vercel.com/docs/deployments/environments)
+- **Cloudflare Workers:** the Free plan gives 100,000 requests a day and Workers up to 3 MiB compressed. Tradopus is about 1.6 MiB. Workers Paid ($5/month) raises those limits when you need it.
 
 ## One-time setup
 
@@ -60,23 +62,26 @@ The `dev` branch already exists.
 
 Optional: in Settings > Rules, protect `main` so changes only arrive through pull requests with CI passing.
 
-### 3. Vercel: one project, two addresses
+### 3. Cloudflare: deploy keys and domains
 
-1. Sign in at vercel.com with GitHub and import `pallanagendra/tradopus`. Keep the defaults. The Production Branch is `main`, under Settings > Git.
-2. Add these under Settings > Environment Variables:
+1. **Account ID:** in the Cloudflare dashboard, open **Workers & Pages**. The Account ID is in the right-hand column.
+2. **API token:** go to **My Profile > API Tokens > Create Token** and use the **Edit Cloudflare Workers** template. Set Account Resources to your account and Zone Resources to `tradopus.com`, then create the token and copy it. It is shown only once.
+3. **GitHub, repository secrets** (Settings > Secrets and variables > Actions): `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. These are the same two keys Pegboard uses.
+4. **GitHub, environment variables.** Add these to the `dev` and `production` environments, next to the Supabase ones:
 
-   | Name | Production | Preview (all preview branches, including `dev`) |
+   | Variable | dev | production |
    | --- | --- | --- |
-   | `NEXT_PUBLIC_SUPABASE_URL` | prod URL | dev URL |
-   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | prod key | dev key |
-   | `NEXT_PUBLIC_APP_ENV` | `production` | `dev` |
-   | `NEXT_PUBLIC_SITE_URL` | `https://tradopus.com` | `https://dev.tradopus.com` |
+   | `NEXT_PUBLIC_SUPABASE_URL` | dev project URL | prod project URL |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | dev publishable key | prod publishable key |
+   | `SITE_URL` | `https://dev.tradopus.com` | `https://tradopus.com` |
 
-3. Under Settings > Domains:
-   - Add `tradopus.com` and `www.tradopus.com` for Production.
-   - Add `dev.tradopus.com`, click Edit, choose Connect to environment: Preview, and enter the Git branch `dev`.
-4. At your domain registrar, add the DNS records that Vercel shows: an A record for `tradopus.com`, and CNAME records for `www` and `dev`.
-5. Redeploy `dev` and `main` once, so each site builds with its variables.
+   These two keys are public by design, which is why they go under Variables and not Secrets. They are baked into the build, so after you change one, run **Redeploy**.
+5. **First deploy:** push to `dev` (or run Actions > Redeploy > dev), then do the same for `main`. The first deploy creates the Workers `tradopus-dev` and `tradopus`.
+6. **Domains:** `tradopus.com` is already on Cloudflare, so do this once per Worker. Go to **Workers & Pages >** the Worker **> Settings > Domains & Routes > Add > Custom domain**:
+   - `tradopus-dev`: `dev.tradopus.com`
+   - `tradopus`: `tradopus.com` and `www.tradopus.com`
+
+   Cloudflare creates the DNS records and certificates itself. Remove any old records for these names that point to Vercel first.
 
 ### 4. First database load
 
@@ -84,10 +89,12 @@ Go to **Actions > Database migrations > Run workflow** and run it once on `dev`,
 
 ## Day to day
 
-1. Branch from `dev`, open a pull request into `dev`, and merge it when CI is green. dev.tradopus.com updates in about a minute.
-2. When Dev looks right, open a pull request from `dev` into `main`. tradopus.com updates, and any new migration waits for your approval.
+1. Branch from `dev`, open a pull request into `dev`, and merge it when CI is green. dev.tradopus.com updates in a few minutes.
+2. When Dev looks right, open a pull request from `dev` into `main`. tradopus.com updates once you approve the deploy.
 
-To roll back the app, go to Vercel > Deployments, pick the last good production deployment and click "Instant Rollback". Database migrations don't roll back, so undo a database change by writing a new migration.
+To roll back the app, run **Actions > Redeploy** with an older commit or tag and pick `production`. You can also use the Worker's **Deployments** tab in Cloudflare and choose **Rollback**. Database migrations don't roll back, so undo a database change by writing a new migration.
+
+Run it like Cloudflare does on your own machine: `npm run preview` builds with OpenNext and serves it on the Workers runtime.
 
 ## Launch
 
@@ -97,6 +104,6 @@ Do these before real users sign up:
    - Upgrade the organization that holds `tradopus-prod` to **Pro**, so Production gets backups and never pauses.
    - Under Authentication > Emails > SMTP, connect a sender such as Resend or Postmark using `no-reply@tradopus.com`.
    - Edit the email templates so they say Tradopus.
-2. **Vercel:** move to Pro if Tradopus charges users.
+2. **Cloudflare:** move to Workers Paid ($5/month) when traffic grows beyond the free limits.
 
 Dev can stay on a free project. On Supabase Pro, a second project costs about $10/month more, so only move Dev if you want it to stop pausing.
