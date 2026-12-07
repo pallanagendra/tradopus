@@ -65,13 +65,29 @@ sql "select ${EMAIL} as email, coalesce(raw_app_meta_data->>'provider','email') 
   table "email,provider,created,confirmed,last_sign_in,trades" >> "$OUT"
 say ""
 say "### Sign-up and sign-in events"
-sql "select to_char(created_at,'YYYY-MM-DD HH24:MI') as time, payload->>'action' as action,
-            case when '${SHOW_EMAILS:-false}' = 'true' then payload->>'actor_username'
-                 else left(payload->>'actor_username',2)||'***@'||split_part(payload->>'actor_username','@',2) end as user,
-            coalesce(payload->'traits'->>'provider','') as provider
+EVENTS=$(sql "select to_char(created_at,'YYYY-MM-DD HH24:MI') as time, payload->>'action' as action,
+            payload->>'actor_username' as user, coalesce(payload->'traits'->>'provider','') as provider
      from auth.audit_log_entries
      where created_at > now() - interval '${DAYS} days'
-     order by created_at desc limit 200" | table "time,action,user,provider" >> "$OUT"
+     order by created_at desc limit 200")
+if [ "$(jq 'if type == "array" then length else 0 end' <<< "$EVENTS")" = "0" ]; then
+  # Newer projects keep auth events in the logs service, not the audit table.
+  EVENTS=$(curl -sS -G "https://api.supabase.com/v1/projects/$REF/analytics/endpoints/logs.all" \
+      -H "Authorization: Bearer $SB_TOKEN" \
+      --data-urlencode "sql=select timestamp, event_message from auth_logs order by timestamp desc limit 500" \
+      --data-urlencode "iso_timestamp_start=$SINCE_ISO" --data-urlencode "iso_timestamp_end=$NOW_ISO" |
+    jq '[.result[]? | (.event_message | fromjson? // {}) as $m
+         | select(($m.action // "") != "" or (($m.msg // "") | test("login|signup|sign up|token|recover|logout|verify|user"; "i")))
+         | select((($m.path // "") | test("^/(health|settings)$")) | not)
+         | {time: ((.timestamp / 1000000) | floor | strftime("%Y-%m-%d %H:%M")),
+            action: ($m.action // $m.msg // ""), user: ($m.actor_username // $m.auth_event.actor_username // ""),
+            provider: ($m.traits.provider // $m.auth_event.traits.provider // ""), status: ($m.status // "" | tostring)}]
+        | if length == 0 then [] else . end')
+fi
+if [ "${SHOW_EMAILS:-false}" != "true" ]; then
+  EVENTS=$(jq 'if type == "array" then map(.user |= (if test("@") then .[0:2] + "***@" + (split("@")[1]) else . end)) else . end' <<< "$EVENTS")
+fi
+table "time,action,user,provider" <<< "$EVENTS" >> "$OUT"
 say ""
 
 # ---------------------------------------------------------------- Traffic
@@ -122,9 +138,11 @@ ROWS=$(jq '
         elif (.ua | test("Safari/")) then "Safari"
         else "other" end)
       + (if (.ua | test("iPhone|Android|Mobile")) then " (mobile)" else "" end)
+    | .app = (.path | test("^/$|^/(login|welcome|reset-password|dashboard|trades|import|playbooks|reports|risk|settings)(/[^.]*)?$|^/auth/|^/_next/static/(chunks|media|css)/[^/]+\\.(js|css|woff2?)$|^/(icon\\.svg|apple-icon\\.png|favicon\\.ico|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml)$"))
+    | .page = (.app and (.path | test("^/_next/|^/auth/|\\.[a-z0-9]+$") | not))
     | .kind = (
-        if (.path | test("\\.env|\\.git|wp-|\\.php|config\\.|\\.json$|\\.bak|\\.swp|\\.sql|@id/|/\\."; "i")) then "probe"
-        elif (.ua == "" or (.ua | test("bot|crawl|spider|scan|audit|python|curl|wget|go-http|^node|httpx|aiohttp|okhttp|java|libwww|headless|claude|gpt|openai|security|leakix|siteradar|zgrab|nuclei|preview|monitor|check"; "i"))) then "bot"
+        if (.app | not) then "probe"
+        elif (.ua == "" or (.ua | test("bot|crawl|spider|scan|audit|python|curl|wget|go-http|^node|httpx|aiohttp|axios|okhttp|java|libwww|headless|claude|gpt|openai|security|leakix|siteradar|scraper|zgrab|nuclei|preview|monitor|whatsapp|networkingextension|^http"; "i"))) then "bot"
         elif (.ua | test("Chrome/|Safari/|Firefox/") | not) then "bot"
         else "person" end)
   ]' <<< "$RAW" 2>/dev/null)
@@ -145,7 +163,7 @@ say "_\"People\" means a normal browser that is not a known bot. Page loads incl
 say ""
 
 say "### Pages people opened"
-jq '[ .[] | select(.kind == "person") | select(.path | test("\\.(svg|png|ico|webmanifest|txt|xml|js|css)$") | not) ]
+jq '[ .[] | select(.kind == "person") | select(.path | test("\\.(svg|png|ico|webmanifest|txt|xml|js|css|woff2?)$") | not) ]
     | group_by(.path) | map({page: .[0].path, loads: (map(.count) | add)}) | sort_by(-.loads) | .[0:30]' <<< "$ROWS" |
   table "page,loads" >> "$OUT"
 say ""
@@ -153,7 +171,7 @@ say ""
 say "### Visitors (people) by place and browser"
 jq '[ .[] | select(.kind == "person") ]
     | group_by([.country, .city, .browser]) | map({country: .[0].country, city: .[0].city, browser: .[0].browser,
-        loads: (map(.count) | add), pages: ([.[].path] | unique | map(select(test("\\.(svg|png|ico|webmanifest|txt|xml)$") | not)) | join(", "))})
+        loads: (map(.count) | add), pages: ([.[].path] | unique | map(select(test("\\.(svg|png|ico|webmanifest|txt|xml|js|css|woff2?)$") | not)) | join(", "))})
     | sort_by(-.loads) | .[0:40]' <<< "$ROWS" | table "country,city,browser,loads,pages" >> "$OUT"
 say ""
 
@@ -163,7 +181,7 @@ jq '[ .[] | select(.kind != "person") ] | group_by(.ua)
     | sort_by(-.requests) | .[0:15]' <<< "$ROWS" | table "agent,requests" >> "$OUT"
 say ""
 
-say "### Attack probes (looking for secrets or WordPress)"
+say "### Probes (requests for pages Tradopus does not have, often hunting for secrets or WordPress)"
 jq -r '[ .[] | select(.kind == "probe") ] as $p
   | "Total: **\([$p[].count] | add // 0)**. Got 404: \([$p[] | select(.status == 404) | .count] | add // 0). Redirected to login: \([$p[] | select(.status == 307 or .status == 308) | .count] | add // 0). Got 200: \([$p[] | select(.status == 200) | .count] | add // 0)."' <<< "$ROWS" >> "$OUT"
 say ""
