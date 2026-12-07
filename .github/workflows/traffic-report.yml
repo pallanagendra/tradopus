@@ -39,21 +39,14 @@ jobs:
           gql() { jq -n --arg q "$1" --argjson v "$2" '{query:$q, variables:$v}' | api -X POST https://api.cloudflare.com/client/v4/graphql -H "Content-Type: application/json" --data @- | jq -c '.'; echo; }
           NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           S7=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
-          S1=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
-          echo "== worker invocations last 7 days by day/script/status =="
-          gql 'query($a:String!,$s:Time!,$e:Time!){viewer{accounts(filter:{accountTag:$a}){workersInvocationsAdaptive(limit:500,filter:{datetime_geq:$s,datetime_leq:$e}){sum{requests errors} dimensions{date scriptName status}}}}}' \
-            "$(jq -n --arg a "$CF_ACCOUNT" --arg s "$S7" --arg e "$NOW" '{a:$a,s:$s,e:$e}')"
-          echo "== worker custom domains =="
-          api "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/domains" | jq -c '[.result[]? | {hostname, service}], .errors'
-          ZONE=$(api "https://api.cloudflare.com/client/v4/zones?name=tradopus.com" | jq -r '.result[0].id // empty')
-          echo "zone id found: ${ZONE:+yes}"
-          if [ -n "$ZONE" ]; then
-            for dim in clientRequestHTTPHost clientRequestPath clientCountryName userAgentBrowser edgeResponseStatus; do
-              echo "== tradopus.com requests last 24h by $dim =="
-              gql "query(\$z:String!,\$s:Time!,\$e:Time!){viewer{zones(filter:{zoneTag:\$z}){httpRequestsAdaptiveGroups(limit:100,orderBy:[count_DESC],filter:{datetime_geq:\$s,datetime_leq:\$e}){count dimensions{$dim}}}}}" \
-                "$(jq -n --arg z "$ZONE" --arg s "$S1" --arg e "$NOW" '{z:$z,s:$s,e:$e}')"
-            done
-            echo "== tradopus.com requests last 24h by hour =="
-            gql 'query($z:String!,$s:Time!,$e:Time!){viewer{zones(filter:{zoneTag:$z}){httpRequestsAdaptiveGroups(limit:100,orderBy:[datetimeHour_ASC],filter:{datetime_geq:$s,datetime_leq:$e}){count dimensions{datetimeHour}}}}}' \
-              "$(jq -n --arg z "$ZONE" --arg s "$S1" --arg e "$NOW" '{z:$z,s:$s,e:$e}')"
-          fi
+          echo "== worker invocations by hour/script/status =="
+          gql 'query($a:String!,$s:Time!,$e:Time!){viewer{accounts(filter:{accountTag:$a}){workersInvocationsAdaptive(limit:1000,orderBy:[datetimeHour_ASC],filter:{datetime_geq:$s,datetime_leq:$e}){sum{requests errors} dimensions{datetimeHour scriptName status}}}}}' \
+            "$(jq -n --arg a "$CF_ACCOUNT" --arg s "$S7" --arg e "$NOW" '{a:$a,s:$s,e:$e}')" | jq -c '.data.viewer.accounts[0].workersInvocationsAdaptive[]? | [.dimensions.datetimeHour,.dimensions.scriptName,.dimensions.status,.sum.requests]' ; true
+          TO=$(( $(date +%s) * 1000 )); FROM=$(( TO - 3*24*3600*1000 ))
+          obs() { api -X POST "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/observability/telemetry/query" -H "Content-Type: application/json" --data "$1" | jq -c '.' | cut -c1-6000; echo; }
+          for key in '$workers.event.request.path' '$workers.event.request.url' '$workers.event.request.cf.country' '$workers.event.request.headers.user-agent'; do
+            echo "== worker logs (3 days, tradopus) grouped by $key =="
+            obs "$(jq -n --argjson f $FROM --argjson t $TO --arg k "$key" '{queryId:"traffic-report",view:"calculations",limit:100,timeframe:{from:$f,to:$t},parameters:{datasets:["cloudflare-workers"],filters:[{key:"$metadata.service",operation:"eq",type:"string",value:"tradopus"}],calculations:[{operator:"count"}],groupBys:[{type:"string",value:$k}],orderBy:{value:"count",order:"desc"},limit:100}}')"
+          done
+          echo "== sample events =="
+          obs "$(jq -n --argjson f $FROM --argjson t $TO '{queryId:"traffic-report",view:"events",limit:5,timeframe:{from:$f,to:$t},parameters:{datasets:["cloudflare-workers"],filters:[{key:"$metadata.service",operation:"eq",type:"string",value:"tradopus"}]}}')"
