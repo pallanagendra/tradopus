@@ -1,0 +1,59 @@
+# Read-only report: what the live site served and which accounts exist.
+# Nothing here writes to Cloudflare or Supabase. Emails are masked in the output.
+name: Traffic and sign-up report
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-n5asta]
+    paths: [.github/workflows/traffic-report.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      SB_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SB_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+    steps:
+      - name: Supabase accounts (production)
+        run: |
+          REF="${SB_REF%/}"; REF="${REF##*/}"; REF="${REF#https:}"; REF="${REF%%.*}"
+          q() { jq -n --arg q "$1" '{query:$q}' | curl -sS -X POST "https://api.supabase.com/v1/projects/$REF/database/query" \
+                -H "Authorization: Bearer $SB_TOKEN" -H "Content-Type: application/json" --data @- | jq -c '.' ; echo; }
+          echo "== users =="
+          q "select left(email,2)||'***@'||split_part(email,'@',2) as email, created_at, email_confirmed_at is not null as confirmed, last_sign_in_at, raw_app_meta_data->>'provider' as provider from auth.users order by created_at"
+          echo "== table counts =="
+          q "select (select count(*) from auth.users) users, (select count(*) from public.profiles) profiles, (select count(*) from public.trades) trades"
+          echo "== auth events last 14 days =="
+          q "select date_trunc('hour', created_at) as hour, payload->>'action' as action, count(*) from auth.audit_log_entries where created_at > now() - interval '14 days' group by 1,2 order by 1"
+
+      - name: Cloudflare traffic
+        run: |
+          api() { curl -sS -H "Authorization: Bearer $CF_TOKEN" "$@"; }
+          gql() { jq -n --arg q "$1" --argjson v "$2" '{query:$q, variables:$v}' | api -X POST https://api.cloudflare.com/client/v4/graphql -H "Content-Type: application/json" --data @- | jq -c '.'; echo; }
+          NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          S7=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          S1=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          echo "== worker invocations last 7 days by day/script/status =="
+          gql 'query($a:String!,$s:Time!,$e:Time!){viewer{accounts(filter:{accountTag:$a}){workersInvocationsAdaptive(limit:500,filter:{datetime_geq:$s,datetime_leq:$e}){sum{requests errors} dimensions{date scriptName status}}}}}' \
+            "$(jq -n --arg a "$CF_ACCOUNT" --arg s "$S7" --arg e "$NOW" '{a:$a,s:$s,e:$e}')"
+          echo "== worker custom domains =="
+          api "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/domains" | jq -c '[.result[]? | {hostname, service}], .errors'
+          ZONE=$(api "https://api.cloudflare.com/client/v4/zones?name=tradopus.com" | jq -r '.result[0].id // empty')
+          echo "zone id found: ${ZONE:+yes}"
+          if [ -n "$ZONE" ]; then
+            for dim in clientRequestHTTPHost clientRequestPath clientCountryName userAgentBrowser edgeResponseStatus; do
+              echo "== tradopus.com requests last 24h by $dim =="
+              gql "query(\$z:String!,\$s:Time!,\$e:Time!){viewer{zones(filter:{zoneTag:\$z}){httpRequestsAdaptiveGroups(limit:100,orderBy:[count_DESC],filter:{datetime_geq:\$s,datetime_leq:\$e}){count dimensions{$dim}}}}}" \
+                "$(jq -n --arg z "$ZONE" --arg s "$S1" --arg e "$NOW" '{z:$z,s:$s,e:$e}')"
+            done
+            echo "== tradopus.com requests last 24h by hour =="
+            gql 'query($z:String!,$s:Time!,$e:Time!){viewer{zones(filter:{zoneTag:$z}){httpRequestsAdaptiveGroups(limit:100,orderBy:[datetimeHour_ASC],filter:{datetime_geq:$s,datetime_leq:$e}){count dimensions{datetimeHour}}}}}' \
+              "$(jq -n --arg z "$ZONE" --arg s "$S1" --arg e "$NOW" '{z:$z,s:$s,e:$e}')"
+          fi
