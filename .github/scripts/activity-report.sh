@@ -81,8 +81,7 @@ if [ "$(jq 'if type == "array" then length else 0 end' <<< "$EVENTS")" = "0" ]; 
          | select((($m.path // "") | test("^/(health|settings)$")) | not)
          | {time: ((.timestamp / 1000000) | floor | strftime("%Y-%m-%d %H:%M")),
             action: ($m.action // $m.msg // ""), user: ($m.actor_username // $m.auth_event.actor_username // ""),
-            provider: ($m.traits.provider // $m.auth_event.traits.provider // ""), status: ($m.status // "" | tostring)}]
-        ] end')
+            provider: ($m.traits.provider // $m.auth_event.traits.provider // ""), status: ($m.status // "" | tostring)}] end')
 fi
 if [ "${SHOW_EMAILS:-false}" != "true" ]; then
   EVENTS=$(jq 'if type == "array" then map(.user |= (if test("@") then .[0:2] + "***@" + (split("@")[1]) else . end)) else . end' <<< "$EVENTS")
