@@ -100,6 +100,11 @@ Run it like Cloudflare does on your own machine: `npm run preview` builds with O
 
 ## Launch
 
+Until launch, **tradopus.com shows only a "Coming soon" page**. Every address on Production, including sign-in, sign-up and the workers.dev address, shows that page, and search engines are told to stay away. Dev works normally. To open Production:
+
+0. In GitHub, go to Settings > Environments > `production` and add the variable `LAUNCHED` with the value `true`. Then run **Actions > Redeploy** on `main` and pick `production`. To take the site offline again, delete the variable and redeploy.
+
+
 Do these before real users sign up:
 
 1. **Supabase:**

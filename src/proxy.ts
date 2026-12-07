@@ -1,11 +1,26 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isOffline } from "@/lib/appEnv";
 import { isDemo, SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 
 const APP_PATHS = ["/dashboard", "/trades", "/reports", "/import", "/playbooks", "/risk", "/settings", "/welcome", "/reset-password"];
 
 /** Refreshes the Supabase session cookie on each request and sends signed-out visitors of app pages to sign in. */
 export async function proxy(request: NextRequest) {
+  // Before launch, production shows only the coming-soon page: no sign-in, sign-up or app pages.
+  if (isOffline) {
+    const path = request.nextUrl.pathname;
+    if (path === "/coming-soon" || path === "/robots.txt" || path === "/manifest.webmanifest") return NextResponse.next();
+    const url = request.nextUrl.clone();
+    url.pathname = "/coming-soon";
+    url.search = "";
+    return NextResponse.rewrite(url, { headers: { "X-Robots-Tag": "noindex" } });
+  }
+  if (request.nextUrl.pathname === "/coming-soon") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/";
+    return NextResponse.redirect(url);
+  }
   if (isDemo) return NextResponse.next();
   let response = NextResponse.next({ request });
   const supabase = createServerClient(SUPABASE_URL, SUPABASE_KEY, {
