@@ -6,7 +6,9 @@
 #      CF_TOKEN, CF_ACCOUNT, SB_TOKEN, SB_REF
 set -uo pipefail
 
-OUT="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+FINAL="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+OUT=$(mktemp)   # details go here first; finish() writes the headline on top, then these
+VISITORS="n/a"; VIEWS="n/a"
 DAYS="${DAYS:-3}"
 say() { printf '%s\n' "$*" >> "$OUT"; }
 
@@ -44,9 +46,30 @@ table() {
       end'
 }
 
-say "# ${ENV_NAME} activity, last ${DAYS} day(s)"
-say "_Generated ${NOW_ISO} (times are UTC)._"
-say ""
+finish() {
+  local head
+  head=$(sql "select (select count(*) from auth.users where created_at > now() - interval '${DAYS} days') as new_accounts,
+                     (select count(*) from auth.users where last_sign_in_at > now() - interval '${DAYS} days') as signed_in,
+                     (select count(*) from auth.users) as total_accounts,
+                     (select count(distinct user_id) from public.trades) as with_data")
+  local logins
+  logins=$(jq '[.[]? | select(.action == "login")] | length' <<< "${EVENTS:-[]}" 2>/dev/null || echo 0)
+  {
+    echo "# ${ENV_NAME}: last ${DAYS} day(s)"
+    echo "_Generated ${NOW_ISO} (times are UTC)._"
+    echo ""
+    jq -r --arg v "$VISITORS" --arg pv "$VIEWS" --arg l "$logins" '.[0] as $h |
+      "| What | Count |", "|---|---|",
+      "| Visitors (people, approx.) | \($v) |",
+      "| Page views by people | \($pv) |",
+      "| New accounts | \($h.new_accounts) |",
+      "| Accounts that signed in | \($h.signed_in) |",
+      "| Login events (last 24h) | \($l) |",
+      "| Accounts with dashboard data (trades imported) | \($h.with_data) of \($h.total_accounts) |"' <<< "$head" 2>/dev/null || echo "_Could not build the headline._"
+    echo ""
+    cat "$OUT"
+  } >> "$FINAL"
+}
 
 # ---------------------------------------------------------------- Accounts
 say "## Accounts"
@@ -60,9 +83,10 @@ sql "select ${EMAIL} as email, coalesce(raw_app_meta_data->>'provider','email') 
             to_char(created_at,'YYYY-MM-DD HH24:MI') as created,
             case when email_confirmed_at is null then 'no' else 'yes' end as confirmed,
             coalesce(to_char(last_sign_in_at,'YYYY-MM-DD HH24:MI'),'never') as last_sign_in,
-            (select count(*) from public.trades t where t.user_id = u.id) as trades
+            (select count(*) from public.trades t where t.user_id = u.id) as trades,
+            case when exists (select 1 from public.trades t where t.user_id = u.id) then 'yes' else 'no' end as dashboard_ready
      from auth.users u order by created_at desc limit 200" |
-  table "email,provider,created,confirmed,last_sign_in,trades" >> "$OUT"
+  table "email,provider,created,confirmed,last_sign_in,trades,dashboard_ready" >> "$OUT"
 say ""
 say "### Sign-up and sign-in events"
 EVENTS=$(sql "select to_char(created_at,'YYYY-MM-DD HH24:MI') as time, payload->>'action' as action,
@@ -155,9 +179,11 @@ if [ -z "$ROWS" ] || [ "$ROWS" = "[]" ]; then
   say "_No request logs found for ${WORKER} (Workers Logs keep about 3 days)._"
   say ""
   say "<details><summary>Raw answer</summary>"; say ""; say '```'; head -c 1500 <<< "$RAW" >> "$OUT"; say ""; say '```'; say "</details>"
-  exit 0
+  finish; exit 0
 fi
 
+VISITORS=$(jq '[.[] | select(.kind == "person") | [.country, .city, .browser]] | unique | length' <<< "$ROWS")
+VIEWS=$(jq '[.[] | select(.kind == "person" and .page) | .count] | add // 0' <<< "$ROWS")
 jq -r '
   def n(k): [.[] | select(.kind == k) | .count] | add // 0;
   "Logged requests: **\([.[].count] | add)**. People: **\(n("person"))**, bots and crawlers: **\(n("bot"))**, attacks/probes: **\(n("probe"))**."
@@ -194,3 +220,4 @@ jq '[ .[] | select(.kind == "probe" and .status != 404 and .status != 307 and .s
     | group_by([.path, .status]) | map({path: .[0].path[0:80], status: .[0].status, count: (map(.count) | add)}) | sort_by(-.count) | .[0:20]' <<< "$ROWS" |
   table "path,status,count" >> "$OUT"
 say ""
+finish
