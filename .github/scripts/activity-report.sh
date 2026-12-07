@@ -72,7 +72,7 @@ EVENTS=$(sql "select to_char(created_at,'YYYY-MM-DD HH24:MI') as time, payload->
      order by created_at desc limit 200")
 if [ "$(jq 'if type == "array" then length else 0 end' <<< "$EVENTS")" = "0" ]; then
   # Newer projects keep auth events in the logs service, not the audit table.
-  EVENTS=$(curl -sS -G "https://api.supabase.com/v1/projects/$REF/analytics/endpoints/logs.all" \
+  EVENTS=$(curl -sS -G "https://api.supabase.com/v1/projects/$REF/analytics/endpoints/logs" \
       -H "Authorization: Bearer $SB_TOKEN" \
       --data-urlencode "sql=select timestamp, event_message from auth_logs order by timestamp desc limit 500" \
       --data-urlencode "iso_timestamp_start=$SINCE_ISO" --data-urlencode "iso_timestamp_end=$NOW_ISO" |
