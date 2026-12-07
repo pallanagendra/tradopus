@@ -74,14 +74,9 @@ if [ "$(jq 'if type == "array" then length else 0 end' <<< "$EVENTS")" = "0" ]; 
   # Newer projects keep auth events in the logs service, not the audit table.
   EVENTS=$(curl -sS -G "https://api.supabase.com/v1/projects/$REF/analytics/endpoints/logs" \
       -H "Authorization: Bearer $SB_TOKEN" \
-      --data-urlencode "sql=select toString(timestamp) as ts, event_message from logs where source_name in ('auth_logs','auth') order by timestamp desc limit 500" \
+      --data-urlencode "sql=select substring(toString(timestamp),1,16) as time, log_attributes['auth_event.action'] as action, log_attributes['auth_event.actor_username'] as user, log_attributes['auth_event.traits.provider'] as provider from logs where source in ('auth_logs','auth_audit_logs') and log_attributes['auth_event.action'] != '' order by timestamp desc limit 300" \
       --data-urlencode "iso_timestamp_start=$SINCE_ISO" --data-urlencode "iso_timestamp_end=$NOW_ISO" |
-    jq 'if (.result | type) != "array" then {error: (tostring | .[0:300])} else [.result[]? | (.event_message | fromjson? // {}) as $m
-         | select(($m.action // "") != "" or (($m.msg // "") | test("login|signup|sign up|token|recover|logout|verify|user"; "i")))
-         | select((($m.path // "") | test("^/(health|settings)$")) | not)
-         | {time: (.ts // "" | .[0:16]),
-            action: ($m.action // $m.msg // ""), user: ($m.actor_username // $m.auth_event.actor_username // ""),
-            provider: ($m.traits.provider // $m.auth_event.traits.provider // ""), status: ($m.status // "" | tostring)}] end')
+    jq 'if (.result | type) != "array" then {error: (tostring | .[0:300])} else [.result[] | {time, action, user: (.user // ""), provider: (.provider // "")}] end')
 fi
 if [ "${SHOW_EMAILS:-false}" != "true" ]; then
   EVENTS=$(jq 'if type == "array" then map(.user |= (if test("@") then .[0:2] + "***@" + (split("@")[1]) else . end)) else . end' <<< "$EVENTS")
