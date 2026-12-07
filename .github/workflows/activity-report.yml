@@ -1,5 +1,6 @@
 # Read-only activity report: accounts, sign-ins and site traffic for dev and production.
-# Run it from Actions → "Activity report" → Run workflow, then open the run and read its Summary.
+# Runs daily at 12:00 UTC, or any time from Actions → "Activity report" → Run workflow.
+# Open a run and read its Summary page.
 # It only reads from Supabase and Cloudflare. Emails are masked unless "Show full emails" is ticked.
 name: Activity report
 
@@ -20,9 +21,8 @@ on:
         description: Show full emails
         type: boolean
         default: false
-  push:
-    branches: [claude/project-thread-n5asta]
-    paths: [.github/workflows/activity-report.yml, .github/scripts/activity-report.sh]
+  schedule:
+    - cron: "0 12 * * *"   # daily report of the last day, so history outlasts Cloudflare's 3-day log window
 
 permissions:
   contents: read
@@ -40,7 +40,7 @@ jobs:
     env:
       ENV_NAME: ${{ matrix.env }}
       WORKER: ${{ matrix.env == 'dev' && 'tradopus-dev' || 'tradopus' }}
-      DAYS: ${{ inputs.days || '3' }}
+      DAYS: ${{ github.event_name == 'schedule' && '1' || inputs.days || '3' }}
       SHOW_EMAILS: ${{ inputs.show_emails && 'true' || 'false' }}
       CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
