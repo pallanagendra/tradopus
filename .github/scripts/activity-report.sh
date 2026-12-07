@@ -74,14 +74,14 @@ if [ "$(jq 'if type == "array" then length else 0 end' <<< "$EVENTS")" = "0" ]; 
   # Newer projects keep auth events in the logs service (free plan: about the last 24 hours only).
   EVENTS=$(curl -sS -G "https://api.supabase.com/v1/projects/$REF/analytics/endpoints/logs" \
       -H "Authorization: Bearer $SB_TOKEN" \
-      --data-urlencode "sql=select substring(toString(timestamp),1,16) as time, source, event_message as m, log_attributes['method'] as method, log_attributes['path'] as path, log_attributes['status'] as status, log_attributes['error_code'] as error_code from logs where source in ('auth_logs','auth_audit_logs') order by timestamp desc limit 300" \
+      --data-urlencode "sql=select substring(toString(timestamp),1,16) as time, source, event_message as m, toJSONString(log_attributes) as attrs, log_attributes['method'] as method, log_attributes['path'] as path, log_attributes['status'] as status, log_attributes['error_code'] as error_code from logs where source in ('auth_logs','auth_audit_logs') order by timestamp desc limit 300" \
       --data-urlencode "iso_timestamp_start=$(date -u -d "@$((NOW_S - 86400 + 60))" +%Y-%m-%dT%H:%M:%SZ)" --data-urlencode "iso_timestamp_end=$NOW_ISO" |
     jq 'if (.result | type) != "array" then {error: (tostring | .[0:300])} else
         [ .result[]
-          | (.m | fromjson? // {}) as $j
+          | ((.m | fromjson? // {}) + (.attrs | fromjson? // {})) as $j
           | if .source == "auth_audit_logs" then
-              {time, action: ($j.action // $j.auth_event.action // "audit event"), user: ($j.actor_username // $j.auth_event.actor_username // ""),
-               provider: ($j.traits.provider // $j.auth_event.traits.provider // ""), result: ""}
+              {time, action: ($j.action // $j["auth_event.action"] // $j.auth_event.action // ($j | keys | join(","))), user: ($j.actor_username // $j["auth_event.actor_username"] // $j.auth_event.actor_username // ""),
+               provider: ($j["traits.provider"] // $j["auth_event.traits.provider"] // $j.traits.provider // ""), result: ""}
             else
               select((.path // "") | test("^/(health|settings|user)?$") | not)
               | {time, action: "\(.method // "") \(.path // "")", user: "", provider: "", result: "\(.status // "")\(if (.error_code // "") != "" then " (" + .error_code + ")" else "" end)"}
