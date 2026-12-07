@@ -12,7 +12,14 @@ if (!urls.length) {
 const waitSeconds = Number(process.env.SMOKE_WAIT_SECONDS || 300);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const expectOffline = process.env.EXPECT_OFFLINE === "true";
+
 async function check(base) {
+  if (expectOffline) {
+    const res = await fetch(`${base}/login`, { headers: { "cache-control": "no-cache" } });
+    const html = await res.text();
+    return res.status === 200 && html.includes("Coming soon") && !html.includes("Welcome back") ? null : `expected the coming-soon page, got ${res.status}`;
+  }
   const login = await fetch(`${base}/login`, { headers: { "cache-control": "no-cache" } });
   if (login.status !== 200) return `GET /login answered ${login.status}`;
   const html = await login.text();
@@ -29,7 +36,7 @@ while (Date.now() < deadline) {
     try {
       const problem = await check(base);
       if (!problem) {
-        console.log(`OK: ${base} is up and connected to Supabase.`);
+        console.log(expectOffline ? `OK: ${base} shows the coming-soon page.` : `OK: ${base} is up and connected to Supabase.`);
         process.exit(0);
       }
       last = `${base}: ${problem}`;

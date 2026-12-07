@@ -34,6 +34,8 @@ jobs:
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
       NEXT_PUBLIC_APP_ENV: ${{ inputs.environment }}
       NEXT_PUBLIC_SITE_URL: ${{ vars.SITE_URL }}
+      # Production shows a coming-soon page until the production environment's LAUNCHED variable is "true".
+      NEXT_PUBLIC_LAUNCHED: ${{ vars.LAUNCHED }}
     steps:
       - uses: actions/checkout@v4
 
@@ -81,6 +83,8 @@ jobs:
 
       - name: Smoke test the live site
         run: node scripts/smoke.mjs "${{ steps.address.outputs.url }}" "${{ steps.address.outputs.workers_url }}"
+        env:
+          EXPECT_OFFLINE: ${{ inputs.environment == 'production' && vars.LAUNCHED != 'true' }}
 
       - name: Summary
         if: always()
