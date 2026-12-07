@@ -48,4 +48,4 @@ jobs:
       SB_REF: ${{ vars.SUPABASE_PROJECT_REF }}
     steps:
       - uses: actions/checkout@v4
-      - run: .github/scripts/activity-report.sh
+      - run: .github/scripts/activity-report.sh && cat "$GITHUB_STEP_SUMMARY"
