@@ -66,24 +66,32 @@ sql "select ${EMAIL} as email, coalesce(raw_app_meta_data->>'provider','email') 
 say ""
 say "### Sign-up and sign-in events"
 EVENTS=$(sql "select to_char(created_at,'YYYY-MM-DD HH24:MI') as time, payload->>'action' as action,
-            payload->>'actor_username' as user, coalesce(payload->'traits'->>'provider','') as provider
+            payload->>'actor_username' as user, coalesce(payload->'traits'->>'provider','') as provider, '' as result
      from auth.audit_log_entries
      where created_at > now() - interval '${DAYS} days'
      order by created_at desc limit 200")
 if [ "$(jq 'if type == "array" then length else 0 end' <<< "$EVENTS")" = "0" ]; then
-  # Newer projects keep auth events in the logs service, not the audit table.
+  # Newer projects keep auth events in the logs service (free plan: about the last 24 hours only).
   EVENTS=$(curl -sS -G "https://api.supabase.com/v1/projects/$REF/analytics/endpoints/logs" \
       -H "Authorization: Bearer $SB_TOKEN" \
-      --data-urlencode "sql=select substring(toString(timestamp),1,16) as time, log_attributes['auth_event.action'] as action, log_attributes['auth_event.actor_username'] as user, log_attributes['auth_event.traits.provider'] as provider from logs where source in ('auth_logs','auth_audit_logs') and log_attributes['auth_event.action'] != '' order by timestamp desc limit 300" \
-      --data-urlencode "iso_timestamp_start=$SINCE_ISO" --data-urlencode "iso_timestamp_end=$NOW_ISO" |
-    jq 'if (.result | type) != "array" then {error: (tostring | .[0:300])} else [.result[] | {time, action, user: (.user // ""), provider: (.provider // "")}] end')
+      --data-urlencode "sql=select substring(toString(timestamp),1,16) as time, source, event_message as m, log_attributes['method'] as method, log_attributes['path'] as path, log_attributes['status'] as status, log_attributes['error_code'] as error_code from logs where source in ('auth_logs','auth_audit_logs') order by timestamp desc limit 300" \
+      --data-urlencode "iso_timestamp_start=$(date -u -d "@$((NOW_S - 86400 + 60))" +%Y-%m-%dT%H:%M:%SZ)" --data-urlencode "iso_timestamp_end=$NOW_ISO" |
+    jq 'if (.result | type) != "array" then {error: (tostring | .[0:300])} else
+        [ .result[]
+          | (.m | fromjson? // {}) as $j
+          | if .source == "auth_audit_logs" then
+              {time, action: ($j.action // $j.auth_event.action // "audit event"), user: ($j.actor_username // $j.auth_event.actor_username // ""),
+               provider: ($j.traits.provider // $j.auth_event.traits.provider // ""), result: ""}
+            else
+              select((.path // "") | test("^/(health|settings|user)?$") | not)
+              | {time, action: "\(.method // "") \(.path // "")", user: "", provider: "", result: "\(.status // "")\(if (.error_code // "") != "" then " (" + .error_code + ")" else "" end)"}
+            end ] end')
+  say "_From the auth log, last 24 hours (the free plan keeps about one day)._"
 fi
 if [ "${SHOW_EMAILS:-false}" != "true" ]; then
   EVENTS=$(jq 'if type == "array" then map(.user |= (if test("@") then .[0:2] + "***@" + (split("@")[1]) else . end)) else . end' <<< "$EVENTS")
 fi
-table "time,action,user,provider" <<< "$EVENTS" >> "$OUT"
-for qq in "select source, count() as n from logs group by source" "select arrayStringConcat(mapKeys(log_attributes), ',') as k from logs where source = 'auth_logs' limit 3"; do
-curl -sS -G "https://api.supabase.com/v1/projects/$REF/analytics/endpoints/logs" -H "Authorization: Bearer $SB_TOKEN" --data-urlencode "sql=$qq" --data-urlencode "iso_timestamp_start=$(date -u -d "23 hours ago" +%Y-%m-%dT%H:%M:%SZ)" --data-urlencode "iso_timestamp_end=$NOW_ISO" | head -c 1500; echo; done
+table "time,action,user,provider,result" <<< "$EVENTS" >> "$OUT"
 say ""
 
 # ---------------------------------------------------------------- Traffic
