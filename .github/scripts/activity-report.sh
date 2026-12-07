@@ -82,6 +82,8 @@ if [ "${SHOW_EMAILS:-false}" != "true" ]; then
   EVENTS=$(jq 'if type == "array" then map(.user |= (if test("@") then .[0:2] + "***@" + (split("@")[1]) else . end)) else . end' <<< "$EVENTS")
 fi
 table "time,action,user,provider" <<< "$EVENTS" >> "$OUT"
+for qq in "select source, count() as n from logs group by source" "select arrayStringConcat(mapKeys(log_attributes), ',') as k from logs where source = 'auth_logs' limit 3"; do
+curl -sS -G "https://api.supabase.com/v1/projects/$REF/analytics/endpoints/logs" -H "Authorization: Bearer $SB_TOKEN" --data-urlencode "sql=$qq" --data-urlencode "iso_timestamp_start=$SINCE_ISO" --data-urlencode "iso_timestamp_end=$NOW_ISO" | head -c 1500; echo; done
 say ""
 
 # ---------------------------------------------------------------- Traffic
