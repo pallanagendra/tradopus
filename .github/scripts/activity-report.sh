@@ -80,8 +80,8 @@ if [ "$(jq 'if type == "array" then length else 0 end' <<< "$EVENTS")" = "0" ]; 
         [ .result[]
           | ((.m | fromjson? // {}) + (.attrs | fromjson? // {})) as $j
           | if .source == "auth_audit_logs" then
-              {time, action: ($j.action // $j["auth_event.action"] // $j.auth_event.action // ($j | keys | join(","))), user: ($j.actor_username // $j["auth_event.actor_username"] // $j.auth_event.actor_username // ""),
-               provider: ($j["traits.provider"] // $j["auth_event.traits.provider"] // $j.traits.provider // ""), result: ""}
+              {time, action: ($j["auth_audit_event.action"] // $j.action // "audit event"), user: ($j["auth_audit_event.actor_username"] // $j.actor_username // ""),
+               provider: ($j["auth_audit_event.traits.provider"] // $j["auth_audit_event.traits"] // "" | if type == "string" then . else tostring end), result: ""}
             else
               select((.path // "") | test("^/(health|settings|user)?$") | not)
               | {time, action: "\(.method // "") \(.path // "")", user: "", provider: "", result: "\(.status // "")\(if (.error_code // "") != "" then " (" + .error_code + ")" else "" end)"}
