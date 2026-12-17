@@ -29,3 +29,14 @@ export function axisTick(v: number, unit: Unit = "usd"): string {
   const n = Math.abs(v).toLocaleString("en-US", { maximumFractionDigits: 2 });
   return (v < 0 ? "−" : "") + (unit === "usd" ? `$${n}` : unit === "r" ? `${n}R` : `${n}%`);
 }
+
+/** A short signed value for tight spaces, like +$1.2K, −$273, +1.2R or +0.5%. */
+export function valShort(v: number, unit: Unit = "usd"): string {
+  const sign = v < 0 ? "−" : v > 0 ? "+" : "";
+  const a = Math.abs(v);
+  if (unit === "r") return `${sign}${a.toFixed(1)}R`;
+  if (unit === "pct") return `${sign}${a.toFixed(1)}%`;
+  if (a >= 1e6) return `${sign}$${(a / 1e6).toFixed(a >= 1e7 ? 0 : 1)}M`;
+  if (a >= 1000) return `${sign}$${(a / 1000).toFixed(a >= 1e4 ? 0 : 1)}K`;
+  return `${sign}$${Math.round(a)}`;
+}

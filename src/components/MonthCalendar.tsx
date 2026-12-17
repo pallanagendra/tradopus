@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { monthLabel, pnlClass, val, type Unit } from "@/lib/format";
+import { monthLabel, pnlClass, val, valShort, type Unit } from "@/lib/format";
 import type { DayDetail } from "@/lib/trading/dashboard";
 
 const p2 = (n: number) => String(n).padStart(2, "0");
@@ -51,7 +51,10 @@ export function MonthCalendar({ days, initialMonth, unit = "usd" }: { days: Reco
               title={`${v.n} trade${v.n === 1 ? "" : "s"} on ${key}, ${v.wins} won, ${v.losses} lost`}
             >
               <span className="dn">{d.getUTCDate()}</span>
-              <span className="pv">{val(v.pnl, unit)}</span>
+              <span className="pv">
+                <span className="full">{val(v.pnl, unit)}</span>
+                <span className="short">{valShort(v.pnl, unit)}</span>
+              </span>
               <span className="dn">
                 {v.n} tr<span className="wp"> · {v.wins + v.losses ? Math.round((v.wins / (v.wins + v.losses)) * 100) : 0}%</span>
                 {unit !== "r" && v.r != null && <span className="cr"> · {v.r >= 0 ? "+" : "−"}{Math.abs(v.r).toFixed(1)}R</span>}
@@ -73,8 +76,26 @@ export function MonthCalendar({ days, initialMonth, unit = "usd" }: { days: Reco
           {cells}
           <div className="cell week">
             <span className="dn">Week</span>
-            <span className={`pv ${pnlClass(wk)}`}>{wn ? val(wk, unit) : "–"}</span>
-            <span className="dn">{wn ? `${wd} day${wd === 1 ? "" : "s"} · ${wn} tr` : ""}</span>
+            <span className={`pv ${pnlClass(wk)}`}>
+              {wn ? (
+                <>
+                  <span className="full">{val(wk, unit)}</span>
+                  <span className="short">{valShort(wk, unit)}</span>
+                </>
+              ) : (
+                "–"
+              )}
+            </span>
+            <span className="dn">
+              {wn ? (
+                <>
+                  <span className="full">{`${wd} day${wd === 1 ? "" : "s"} · ${wn} tr`}</span>
+                  <span className="short">{`${wd}d · ${wn}t`}</span>
+                </>
+              ) : (
+                ""
+              )}
+            </span>
           </div>
         </div>,
       );
@@ -99,11 +120,13 @@ export function MonthCalendar({ days, initialMonth, unit = "usd" }: { days: Reco
           <button className="btn ghost" style={{ minHeight: 36, padding: "4px 12px" }} onClick={() => move(1)} aria-label="Next month">›</button>
         </div>
       </div>
+      <div className="calwrap">
       <div className="cal">
         {["Mon", "Tue", "Wed", "Thu", "Fri", "Week"].map((d) => (
           <div key={d} className="dh">{d}</div>
         ))}
         {weeks}
+      </div>
       </div>
     </div>
   );
