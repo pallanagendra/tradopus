@@ -23,6 +23,7 @@ const base: Trade = {
   stopPrice: null,
   plannedRisk: null,
   rulesFollowed: [],
+  reviewed: false,
 };
 const t = (over: Partial<Trade>): Trade => ({ ...base, ...over });
 

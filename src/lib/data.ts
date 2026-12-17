@@ -44,6 +44,7 @@ interface TradeRow {
   stop_price: number | string | null;
   planned_risk: number | string | null;
   rules_followed: string[] | null;
+  reviewed_at?: string | null;
 }
 
 const n = (v: number | string | null) => (v == null ? null : Number(v));
@@ -71,6 +72,7 @@ export function rowToTrade(r: TradeRow): Trade {
     stopPrice: n(r.stop_price),
     plannedRisk: n(r.planned_risk),
     rulesFollowed: r.rules_followed ?? [],
+    reviewed: Boolean(r.reviewed_at),
   };
 }
 

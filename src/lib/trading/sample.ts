@@ -113,8 +113,11 @@ export function sampleTrades(): Trade[] {
         stopPrice,
         plannedRisk: null,
         rulesFollowed,
+        reviewed: false,
       });
     }
   }
+  // Older sample trades are reviewed; the last few, and the odd one before them, are still waiting.
+  out.forEach((t, i) => (t.reviewed = i < out.length - 6 && i % 9 !== 4));
   return out;
 }

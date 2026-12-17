@@ -12,7 +12,7 @@ const arcPt = (f: number) => {
 const arc = (from: number, to: number) => `M ${arcPt(from)} A 40 40 0 0 1 ${arcPt(to)}`;
 
 /** Half-circle gauge split into wins, flat trades and losses. */
-function WinGauge({ wins, flat, losses }: { wins: number; flat: number; losses: number }) {
+export function WinGauge({ wins, flat, losses }: { wins: number; flat: number; losses: number }) {
   const total = wins + flat + losses || 1;
   const a = wins / total,
     b = (wins + flat) / total;
@@ -28,7 +28,7 @@ function WinGauge({ wins, flat, losses }: { wins: number; flat: number; losses: 
 }
 
 /** Ring split between gross won and gross lost. */
-function PfRing({ won, lost }: { won: number; lost: number }) {
+export function PfRing({ won, lost }: { won: number; lost: number }) {
   const f = won + lost ? won / (won + lost) : 0;
   return (
     <svg className="pf-ring" viewBox="0 0 40 40" aria-hidden="true">
