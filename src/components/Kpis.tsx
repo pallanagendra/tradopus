@@ -1,4 +1,4 @@
-import { money, pct, pf, pnlClass } from "@/lib/format";
+import { pct, pf, pnlClass, val, type Unit } from "@/lib/format";
 import type { Streak, Streaks } from "@/lib/trading/dashboard";
 import type { RStats } from "@/lib/trading/risk";
 import type { Stats } from "@/lib/trading/stats";
@@ -52,7 +52,7 @@ function StreakPill({ label, s }: { label: string; s: Streak }) {
 }
 
 /** Headline stats, each with a small picture of what the number means. */
-export function Kpis({ s, st, rs }: { s: Stats; st: Streaks; rs: RStats }) {
+export function Kpis({ s, st, rs, unit = "usd", note }: { s: Stats; st: Streaks; rs: RStats; unit?: Unit; note?: string }) {
   const flat = s.n - s.wins - s.losses;
   const big = Math.max(s.avgWin, s.avgLoss, 1);
   return (
@@ -61,8 +61,8 @@ export function Kpis({ s, st, rs }: { s: Stats; st: Streaks; rs: RStats }) {
         <div className="l">
           Net P&amp;L <span className="badge">{s.n}</span>
         </div>
-        <div className="fig">{money(s.net)}</div>
-        <div className="s">after ${Math.round(s.fees).toLocaleString("en-US")} fees</div>
+        <div className="fig">{val(s.net, unit)}</div>
+        <div className="s">{note ?? `after $${Math.round(s.fees).toLocaleString("en-US")} fees`}</div>
       </div>
       <div className="kpi">
         <div className="l">Win rate</div>
@@ -92,8 +92,8 @@ export function Kpis({ s, st, rs }: { s: Stats; st: Streaks; rs: RStats }) {
           <i style={{ width: `${(s.avgLoss / big) * 50}%`, background: "var(--down)" }} />
         </div>
         <div className="wl">
-          <span className="pos">${Math.round(s.avgWin)}</span>
-          <span className="neg">−${Math.round(s.avgLoss)}</span>
+          <span className="pos">{val(s.avgWin, unit)}</span>
+          <span className="neg">{val(-s.avgLoss, unit)}</span>
         </div>
       </div>
       <div className="kpi">
@@ -106,9 +106,9 @@ export function Kpis({ s, st, rs }: { s: Stats; st: Streaks; rs: RStats }) {
       </div>
       <div className="kpi">
         <div className="l">Expectancy</div>
-        <div className={`fig ${pnlClass(s.expectancy)}`}>{money(s.expectancy)}</div>
+        <div className={`fig ${pnlClass(s.expectancy)}`}>{val(s.expectancy, unit)}</div>
         <div className="s">per trade</div>
-        {rs.counted > 0 && (
+        {unit !== "r" && rs.counted > 0 && (
           <div className="s">
             {rs.avgR >= 0 ? "+" : "−"}
             {Math.abs(rs.avgR).toFixed(2)}R avg on {rs.counted}
@@ -117,9 +117,9 @@ export function Kpis({ s, st, rs }: { s: Stats; st: Streaks; rs: RStats }) {
       </div>
       <div className="kpi">
         <div className="l">Max drawdown</div>
-        <div className="fig neg">{money(s.maxDrawdown)}</div>
+        <div className="fig neg">{val(s.maxDrawdown, unit)}</div>
         <div className="s">{s.greenDays} of {s.days} days green</div>
-        <div className="s">largest loss {money(s.largestLoss)}</div>
+        <div className="s">largest loss {val(s.largestLoss, unit)}</div>
       </div>
     </div>
   );

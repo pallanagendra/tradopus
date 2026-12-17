@@ -1,4 +1,5 @@
-import { rMultiple } from "./risk";
+import type { Unit } from "../format";
+import { rMultiple, riskOf } from "./risk";
 import { byClose, dayOf, type Stats } from "./stats";
 import type { Trade } from "./types";
 
@@ -104,3 +105,26 @@ export const weekdayOf = (t: Pick<Trade, "openedAt">) => WEEKDAYS[new Date(t.ope
 
 /** Hour a trade was opened, as a label like "09:00". */
 export const hourOf = (t: Pick<Trade, "openedAt">) => `${t.openedAt.slice(11, 13)}:00`;
+
+/**
+ * The trades with P&L restated in another unit, so every stat and chart can show it unchanged.
+ * R: P&L in R, and trades without a known risk are left out. Percent: P&L as a percent of the account size.
+ * Planned risk is restated the same way, so a restated trade's R-multiple stays the same.
+ */
+export function inUnit(list: Trade[], unit: Unit, accountSize: number | null): Trade[] {
+  if (unit === "usd") return list;
+  if (unit === "pct") {
+    if (!accountSize) return list;
+    const k = 100 / accountSize;
+    return list.map((t) => {
+      const risk = riskOf(t);
+      return { ...t, pnl: t.pnl * k, fees: t.fees * k, plannedRisk: risk == null ? null : risk * k };
+    });
+  }
+  const out: Trade[] = [];
+  for (const t of list) {
+    const risk = riskOf(t);
+    if (risk) out.push({ ...t, pnl: t.pnl / risk, fees: t.fees / risk, plannedRisk: 1 });
+  }
+  return out;
+}

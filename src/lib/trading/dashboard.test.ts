@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { dailyDetail, edgeScore, hourOf, streaks, weekdayOf } from "./dashboard";
+import { dailyDetail, edgeScore, hourOf, inUnit, streaks, weekdayOf } from "./dashboard";
+import { rMultiple } from "./risk";
 import { computeStats } from "./stats";
 import type { Trade } from "./types";
 
@@ -71,5 +72,18 @@ describe("dashboard stats", () => {
   it("labels weekday and entry hour from the platform's time", () => {
     expect(weekdayOf(t("2026-11-02", 1))).toBe("Monday");
     expect(hourOf({ openedAt: "2026-11-02T14:05:00" })).toBe("14:00");
+  });
+});
+
+describe("P&L units", () => {
+  it("restates P&L in R and percent, keeping each trade's R", () => {
+    const list = [t("2026-11-02", 100, { plannedRisk: 50 }), t("2026-11-02", -20)];
+    const r = inUnit(list, "r", null);
+    expect(r.map((x) => x.pnl)).toEqual([2]);
+    expect(rMultiple(r[0])).toBe(2);
+    const p = inUnit(list, "pct", 10000);
+    expect(p.map((x) => x.pnl)).toEqual([1, -0.2]);
+    expect(rMultiple(p[0])).toBeCloseTo(2);
+    expect(inUnit(list, "pct", null)).toBe(list);
   });
 });

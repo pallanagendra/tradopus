@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { money, shortDate } from "@/lib/format";
+import { axisTick, shortDate, val, type Unit } from "@/lib/format";
 
 /** Net P&L per trading day as up and down bars, drawn at the box's real pixel size. */
-export function DailyBars({ days }: { days: { day: string; pnl: number }[] }) {
+export function DailyBars({ days, unit = "usd" }: { days: { day: string; pnl: number }[]; unit?: Unit }) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   useEffect(() => {
@@ -41,7 +41,7 @@ export function DailyBars({ days }: { days: { day: string; pnl: number }[] }) {
           <g key={v}>
             <line x1={ml} x2={W - mr} y1={Y(v)} y2={Y(v)} stroke={v === 0 ? "var(--mute)" : "var(--line)"} />
             <text x={ml - 8} y={Y(v) + 4} textAnchor="end">
-              {v < 0 ? "−" : ""}${Math.abs(v).toLocaleString("en-US")}
+              {axisTick(v, unit)}
             </text>
           </g>
         ))}
@@ -51,7 +51,7 @@ export function DailyBars({ days }: { days: { day: string; pnl: number }[] }) {
             bot = Y(Math.min(0, d.pnl));
           return (
             <rect key={d.day} x={x} y={top} width={bw} height={Math.max(1, bot - top)} rx={Math.min(3, bw / 3)} fill={d.pnl >= 0 ? "var(--up)" : "var(--down)"}>
-              <title>{`${shortDate(d.day)}: ${money(d.pnl)}`}</title>
+              <title>{`${shortDate(d.day)}: ${val(d.pnl, unit)}`}</title>
             </rect>
           );
         })}
