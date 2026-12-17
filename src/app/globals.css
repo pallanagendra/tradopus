@@ -299,3 +299,65 @@ a.cell:hover { outline: 0; transform: translateY(-2px); box-shadow: 0 6px 16px -
   .gauge .draw, .pf-ring .grow-arc, .split .grow-x, .bar i { animation: none; }
   a.cell:hover { transform: none; }
 }
+
+/* daily journal */
+.btn.sm { min-height: 34px; padding: 6px 11px; font-size: 14px; border-radius: 8px; }
+.btn.ghost.has-note { border-color: color-mix(in srgb, var(--brand) 45%, var(--line)); color: var(--brand); }
+.jfilter { display: flex; flex-wrap: wrap; gap: 0; margin: 18px 0 4px; }
+.jfilter .toggle { text-decoration: none; display: inline-flex; align-items: center; font-size: 14px; }
+.jfilter .toggle[aria-current="page"] { background: var(--ink); color: var(--bg); }
+.jdays { display: grid; gap: 18px; margin-top: 16px; }
+.jday { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 4px 18px 16px; overflow: hidden; box-shadow: 0 1px 2px rgb(11 20 48 / 0.04); transition: box-shadow 0.2s, border-color 0.2s; }
+.jday:hover { box-shadow: 0 10px 28px -14px rgb(11 20 48 / 0.28); }
+.jday::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--line); }
+.jday.green::before { background: var(--up); }
+.jday.red::before { background: var(--down); }
+.jday-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.jday-toggle { display: inline-flex; align-items: center; gap: 10px; font: inherit; color: var(--ink); background: none; border: 0; padding: 4px 6px 4px 0; cursor: pointer; border-radius: 8px; }
+.jday-toggle svg { flex: none; width: 26px; height: 26px; padding: 5px; border-radius: 50%; background: var(--mist); color: var(--mute); }
+.jday-toggle:hover svg { color: var(--ink); }
+.jday-toggle:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.jday-date { font: 500 18px/1.2 var(--font-display-face), var(--font-inter), sans-serif; letter-spacing: -0.01em; white-space: nowrap; }
+.jday-net { font: 600 17px/1.2 var(--font-inter), sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.jday-net .l { font-weight: 500; font-size: 13px; color: var(--mute); margin-right: 2px; }
+.jday-actions { margin-left: auto; display: flex; gap: 6px; }
+.jday-body { display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 1fr); gap: 24px; align-items: center; padding-top: 14px; }
+.iday { position: relative; height: 112px; padding-left: 48px; }
+.iday svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.iday .zero { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 3; }
+.iday-axis { position: absolute; left: 0; top: 0; bottom: 0; width: 44px; font-size: 11px; color: var(--mute); font-variant-numeric: tabular-nums; }
+.iday-axis span { position: absolute; right: 4px; transform: translateY(-50%); white-space: nowrap; }
+.iday-axis span.hi { top: 0; transform: none; }
+.iday-axis span.lo { bottom: 0; transform: none; }
+.jstats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
+.jstats > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 9px 14px; border-left: 1px solid var(--line); }
+.jstats dt { color: var(--mute); font-size: 13px; white-space: nowrap; }
+.jstats dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.jnote-wrap, .jtrades-wrap { overflow: hidden; }
+.jnote { margin-top: 14px; }
+.jnote.view { display: block; width: 100%; text-align: left; font: inherit; font-size: 14px; color: var(--ink); white-space: pre-wrap; background: var(--mist); border: 0; border-left: 3px solid var(--brand); border-radius: 0 10px 10px 0; padding: 10px 14px; cursor: text; max-height: 9.5em; overflow: hidden; mask-image: linear-gradient(#000 75%, transparent); transition: background 0.15s; }
+.jnote.view:hover { background: color-mix(in srgb, var(--brand) 9%, var(--mist)); }
+.jnote.edit textarea { width: 100%; resize: vertical; line-height: 1.5; min-height: 9em; }
+.jnote.edit textarea:focus-visible { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 22%, transparent); }
+.jnote-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.jtrades { margin-top: 14px; }
+.jtrades table.ledger th { background: var(--mist); border-bottom: 0; }
+.jtrades table.ledger th:first-child { border-radius: 8px 0 0 8px; }
+.jtrades table.ledger th:last-child { border-radius: 0 8px 8px 0; }
+.jtrades td { vertical-align: middle; }
+.jtags { display: inline-flex; flex-wrap: wrap; gap: 0; }
+.jtags .chip { margin: 1px 4px 1px 0; }
+.chip.setup { background: color-mix(in srgb, var(--brand) 14%, var(--panel)); color: var(--brand); }
+.chip.grade { background: var(--ink); color: var(--bg); font-weight: 600; }
+.jtag-add { font-size: 13px; color: var(--mute); }
+.side.long { color: var(--upink); background: color-mix(in srgb, var(--up) 12%, var(--panel)); }
+.side.short { color: var(--downink); background: color-mix(in srgb, var(--down) 12%, var(--panel)); }
+@media (max-width: 1080px) { .jstats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .jday { padding-inline: 14px; }
+  .jday-body { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .jstats > div { border-left: 0; border-top: 1px solid var(--line); padding: 8px 4px; }
+  .jstats > div:nth-child(odd) { padding-right: 12px; }
+  .jstats > div:nth-child(even) { padding-left: 12px; border-left: 1px solid var(--line); }
+  .jday-actions { margin-left: 0; width: 100%; }
+}

@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 const ITEMS = [
   ["/dashboard", "Dashboard"],
+  ["/journal", "Journal"],
   ["/trades", "Trades"],
   ["/reports", "Reports"],
   ["/playbooks", "Playbooks"],

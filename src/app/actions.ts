@@ -162,3 +162,17 @@ export async function saveAccountRules(id: string, rules: RiskRules): Promise<{ 
   revalidatePath("/", "layout");
   return {};
 }
+
+/** Saves the daily journal note for one day. An empty note removes it. */
+export async function saveDayNote(day: string, notes: string): Promise<{ error?: string }> {
+  if (isDemo) return { error: DEMO };
+  if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day) || isNaN(Date.parse(day))) return { error: "That day isn't valid." };
+  const text = typeof notes === "string" ? notes.slice(0, 20000) : "";
+  const supabase = await createClient();
+  const { error } = text.trim()
+    ? await supabase.from("journal_days").upsert({ day, notes: text }, { onConflict: "user_id,day" })
+    : await supabase.from("journal_days").delete().eq("day", day);
+  if (error) return { error: error.message };
+  revalidatePath("/journal");
+  return {};
+}
