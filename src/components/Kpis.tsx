@@ -1,7 +1,8 @@
-import { pct, pf, pnlClass, val, type Unit } from "@/lib/format";
+import { pnlClass, val, type Unit } from "@/lib/format";
 import type { Streak, Streaks } from "@/lib/trading/dashboard";
 import type { RStats } from "@/lib/trading/risk";
 import type { Stats } from "@/lib/trading/stats";
+import { Ticker } from "./Ticker";
 
 /** Point on a half circle centred at (50, 50), radius 40; f=0 is the left end, f=1 the right. */
 const arcPt = (f: number) => {
@@ -19,21 +20,20 @@ function WinGauge({ wins, flat, losses }: { wins: number; flat: number; losses: 
   return (
     <svg className="gauge" viewBox="0 0 100 56" aria-hidden="true">
       <path d={arc(0, 1)} stroke="var(--line)" />
-      {a > 0 && <path d={arc(0, Math.max(0, a - (flat || losses ? gap : 0)))} stroke="var(--up)" />}
-      {b > a && <path d={arc(a + gap, Math.max(a + gap, b - (losses ? gap : 0)))} stroke="var(--mute)" />}
-      {b < 1 && <path d={arc(Math.min(1, b + gap), 1)} stroke="var(--down)" />}
+      {a > 0 && <path className="draw" pathLength={1} d={arc(0, Math.max(0, a - (flat || losses ? gap : 0)))} stroke="var(--up)" />}
+      {b > a && <path className="draw" pathLength={1} d={arc(a + gap, Math.max(a + gap, b - (losses ? gap : 0)))} stroke="var(--mute)" style={{ animationDelay: "0.25s" }} />}
+      {b < 1 && <path className="draw" pathLength={1} d={arc(Math.min(1, b + gap), 1)} stroke="var(--down)" style={{ animationDelay: "0.4s" }} />}
     </svg>
   );
 }
 
 /** Ring split between gross won and gross lost. */
 function PfRing({ won, lost }: { won: number; lost: number }) {
-  const C = 2 * Math.PI * 15;
   const f = won + lost ? won / (won + lost) : 0;
   return (
     <svg className="pf-ring" viewBox="0 0 40 40" aria-hidden="true">
       <circle cx="20" cy="20" r="15" stroke="var(--down)" />
-      <circle cx="20" cy="20" r="15" stroke="var(--up)" strokeDasharray={`${(f * C).toFixed(2)} ${C.toFixed(2)}`} transform="rotate(-90 20 20)" />
+      <circle className="grow-arc" cx="20" cy="20" r="15" stroke="var(--up)" pathLength={1} strokeDasharray={`${f.toFixed(4)} 1`} transform="rotate(-90 20 20)" style={{ ["--f" as string]: f }} />
     </svg>
   );
 }
@@ -61,13 +61,13 @@ export function Kpis({ s, st, rs, unit = "usd", note }: { s: Stats; st: Streaks;
         <div className="l">
           Net P&amp;L <span className="badge">{s.n}</span>
         </div>
-        <div className="fig">{val(s.net, unit)}</div>
+        <div className="fig"><Ticker value={s.net} unit={unit} /></div>
         <div className="s">{note ?? `after $${Math.round(s.fees).toLocaleString("en-US")} fees`}</div>
       </div>
       <div className="kpi">
         <div className="l">Win rate</div>
         <div className="kv">
-          <div className="fig">{pct(s.winRate)}</div>
+          <div className="fig"><Ticker value={s.winRate} format="pct" /></div>
           <WinGauge wins={s.wins} flat={flat} losses={s.losses} />
         </div>
         <div className="wl">
@@ -79,17 +79,17 @@ export function Kpis({ s, st, rs, unit = "usd", note }: { s: Stats; st: Streaks;
       <div className="kpi">
         <div className="l">Profit factor</div>
         <div className="kv">
-          <div className="fig">{pf(s.profitFactor)}</div>
+          <div className="fig"><Ticker value={s.profitFactor} format="pf" /></div>
           <PfRing won={s.grossWin} lost={s.grossLoss} />
         </div>
         <div className="s">gross won ÷ gross lost</div>
       </div>
       <div className="kpi">
         <div className="l">Avg win / loss</div>
-        <div className="fig">{s.avgLoss ? (s.avgWin / s.avgLoss).toFixed(2) : "–"}</div>
+        <div className="fig">{s.avgLoss ? <Ticker value={s.avgWin / s.avgLoss} format="ratio" /> : "–"}</div>
         <div className="split" aria-hidden="true">
-          <i style={{ width: `${(s.avgWin / big) * 50}%`, background: "var(--up)" }} />
-          <i style={{ width: `${(s.avgLoss / big) * 50}%`, background: "var(--down)" }} />
+          <i className="grow-x" style={{ width: `${(s.avgWin / big) * 50}%`, background: "var(--up)", transformOrigin: "right" }} />
+          <i className="grow-x" style={{ width: `${(s.avgLoss / big) * 50}%`, background: "var(--down)", transformOrigin: "left" }} />
         </div>
         <div className="wl">
           <span className="pos">{val(s.avgWin, unit)}</span>
@@ -106,7 +106,7 @@ export function Kpis({ s, st, rs, unit = "usd", note }: { s: Stats; st: Streaks;
       </div>
       <div className="kpi">
         <div className="l">Expectancy</div>
-        <div className={`fig ${pnlClass(s.expectancy)}`}>{val(s.expectancy, unit)}</div>
+        <div className={`fig ${pnlClass(s.expectancy)}`}><Ticker value={s.expectancy} unit={unit} /></div>
         <div className="s">per trade</div>
         {unit !== "r" && rs.counted > 0 && (
           <div className="s">
@@ -117,7 +117,7 @@ export function Kpis({ s, st, rs, unit = "usd", note }: { s: Stats; st: Streaks;
       </div>
       <div className="kpi">
         <div className="l">Max drawdown</div>
-        <div className="fig neg">{val(s.maxDrawdown, unit)}</div>
+        <div className="fig neg"><Ticker value={s.maxDrawdown} unit={unit} /></div>
         <div className="s">{s.greenDays} of {s.days} days green</div>
         <div className="s">largest loss {val(s.largestLoss, unit)}</div>
       </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type DragEvent, type ReactNode } from "react";
 import type { Unit } from "@/lib/format";
@@ -134,12 +135,13 @@ export function DashboardGrid({
   });
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <div className="dash-bar">
         <div className="units" role="group" aria-label="Show P&L in">
           {UNITS.map(([u, label, title]) => (
             <button key={u} className="toggle" aria-pressed={unit === u} title={title} disabled={pending} onClick={() => unit !== u && setUnit(u)}>
-              {label}
+              {unit === u && <motion.span layoutId="unit-pill" className="pill" transition={{ type: "spring", stiffness: 500, damping: 36 }} />}
+              <span className="lbl">{label}</span>
             </button>
           ))}
         </div>
@@ -164,11 +166,21 @@ export function DashboardGrid({
           <button className="btn ghost" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((o) => !o)}>
             Customize
           </button>
+          <AnimatePresence>
           {open && (
-            <div className="menu-pop" role="group" aria-label="Dashboard widgets">
+            <motion.div
+              className="menu-pop"
+              role="group"
+              aria-label="Dashboard widgets"
+              style={{ transformOrigin: "top right" }}
+              initial={{ opacity: 0, scale: 0.96, y: -6 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: -6 }}
+              transition={{ duration: 0.16, ease: "easeOut" }}
+            >
               <p className="sub" style={{ fontSize: 13, margin: "2px 8px 6px" }}>Show, hide and order widgets. On a computer you can also drag a widget by its ⠿ handle.</p>
               {order.map((id, i) => (
-                <div key={id} className="menu-item">
+                <motion.div layout="position" transition={{ type: "spring", stiffness: 600, damping: 40 }} key={id} className="menu-item">
                   <label>
                     <input type="checkbox" checked={!hidden.has(id)} onChange={() => toggle(id)} />
                     {byId.get(id)!.title}
@@ -177,7 +189,7 @@ export function DashboardGrid({
                     <button aria-label={`Move ${byId.get(id)!.title} up`} disabled={i === 0} onClick={() => move(id, -1)}>↑</button>
                     <button aria-label={`Move ${byId.get(id)!.title} down`} disabled={i === order.length - 1} onClick={() => move(id, 1)}>↓</button>
                   </span>
-                </div>
+                </motion.div>
               ))}
               <button
                 className="btn ghost"
@@ -190,16 +202,26 @@ export function DashboardGrid({
               >
                 Reset layout
               </button>
-            </div>
+            </motion.div>
           )}
+          </AnimatePresence>
         </div>
       </div>
       <div className="dash">
+        <AnimatePresence initial={false} mode="popLayout">
         {shown.map((w, i) => (
-          <div
+          <motion.div
             key={w.id}
+            layout="position"
+            className="w"
             style={{ ["--span" as string]: spans[i] }}
-            className={`w${dragging === w.id ? " dragging" : ""}${over === w.id && dragging !== w.id ? " over" : ""}`}
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.16, 1, 0.3, 1] } }}
+            exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.18 } }}
+            transition={{ layout: { type: "spring", stiffness: 380, damping: 34 } }}
+          >
+          <div
+            className={`wi${dragging === w.id ? " dragging" : ""}${over === w.id && dragging !== w.id ? " over" : ""}`}
             {...dragProps(w.id)}
           >
             <button
@@ -213,9 +235,11 @@ export function DashboardGrid({
             </button>
             {w.node}
           </div>
+          </motion.div>
         ))}
+        </AnimatePresence>
         {!shown.length && <p className="sub w">All widgets are hidden. Use Customize to bring them back.</p>}
       </div>
-    </>
+    </MotionConfig>
   );
 }

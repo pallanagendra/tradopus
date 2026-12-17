@@ -1,4 +1,8 @@
+"use client";
+
+import { motion } from "motion/react";
 import type { EdgeAxis } from "@/lib/trading/dashboard";
+import { Ticker } from "./Ticker";
 
 const W = 420,
   H = 270,
@@ -27,11 +31,18 @@ export function EdgeRadar({ score, axes }: { score: number; axes: EdgeAxis[] }) 
           const [x, y] = pt(i, n, 1);
           return <line key={i} x1={CX} y1={CY} x2={x} y2={y} stroke="var(--line)" />;
         })}
-        <polygon points={poly(n, (i) => Math.max(0.03, axes[i].score / 100))} fill="var(--brand)" fillOpacity={0.22} stroke="var(--brand)" strokeWidth={2} strokeLinejoin="round" />
-        {axes.map((a, i) => {
-          const [x, y] = pt(i, n, Math.max(0.03, a.score / 100));
-          return <circle key={a.label} cx={x} cy={y} r={3.2} fill="var(--brand)" />;
-        })}
+        <motion.g
+          style={{ transformOrigin: `${CX}px ${CY}px` }}
+          initial={{ scale: 0, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: "spring", stiffness: 120, damping: 16, delay: 0.2 }}
+        >
+          <polygon points={poly(n, (i) => Math.max(0.03, axes[i].score / 100))} fill="var(--brand)" fillOpacity={0.22} stroke="var(--brand)" strokeWidth={2} strokeLinejoin="round" />
+          {axes.map((a, i) => {
+            const [x, y] = pt(i, n, Math.max(0.03, a.score / 100));
+            return <circle key={a.label} cx={x} cy={y} r={3.2} fill="var(--brand)" />;
+          })}
+        </motion.g>
         {axes.map((a, i) => {
           const [x, y] = pt(i, n, 1.16);
           const anchor = Math.abs(x - CX) < 4 ? "middle" : x > CX ? "start" : "end";
@@ -45,9 +56,9 @@ export function EdgeRadar({ score, axes }: { score: number; axes: EdgeAxis[] }) 
       </svg>
       <div className="edge-score">
         <span className="sub">Your edge score</span>
-        <b style={{ color: tone }}>{score}</b>
+        <b style={{ color: tone }}><Ticker value={score} format="int" /></b>
         <span className="track" aria-hidden="true">
-          <i style={{ width: `${score}%`, background: tone }} />
+          <motion.i initial={{ width: 0 }} animate={{ width: `${score}%` }} transition={{ duration: 1, delay: 0.3, ease: [0.16, 1, 0.3, 1] }} style={{ background: tone }} />
         </span>
       </div>
       <p className="sub" style={{ fontSize: 13, marginTop: 8 }}>

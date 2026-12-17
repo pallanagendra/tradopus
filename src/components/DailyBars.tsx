@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { axisTick, shortDate, val, type Unit } from "@/lib/format";
 
@@ -50,9 +51,22 @@ export function DailyBars({ days, unit = "usd" }: { days: { day: string; pnl: nu
           const top = Y(Math.max(0, d.pnl)),
             bot = Y(Math.min(0, d.pnl));
           return (
-            <rect key={d.day} x={x} y={top} width={bw} height={Math.max(1, bot - top)} rx={Math.min(3, bw / 3)} fill={d.pnl >= 0 ? "var(--up)" : "var(--down)"}>
+            <motion.rect
+              key={d.day}
+              x={x}
+              y={top}
+              width={bw}
+              height={Math.max(1, bot - top)}
+              rx={Math.min(3, bw / 3)}
+              fill={d.pnl >= 0 ? "var(--up)" : "var(--down)"}
+              className="bar-rect"
+              style={{ transformBox: "fill-box", transformOrigin: d.pnl >= 0 ? "bottom" : "top" }}
+              initial={{ scaleY: 0 }}
+              animate={{ scaleY: 1 }}
+              transition={{ duration: 0.5, delay: Math.min(0.6, i * 0.015), ease: [0.16, 1, 0.3, 1] }}
+            >
               <title>{`${shortDate(d.day)}: ${val(d.pnl, unit)}`}</title>
-            </rect>
+            </motion.rect>
           );
         })}
         {xt.map((i) => (

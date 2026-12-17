@@ -101,17 +101,20 @@ a { color: inherit; }
 .dash-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 18px; }
 .dash-bar .grow { flex: 1; text-align: right; max-width: none; }
 .units { display: flex; gap: 2px; background: var(--mist); border-radius: 10px; padding: 3px; }
-.units .toggle { margin: 0; min-width: 40px; font-weight: 600; background: transparent; }
-.units .toggle[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.units .toggle { position: relative; margin: 0; min-width: 40px; font-weight: 600; background: transparent; transition: color 0.2s; }
+.units .toggle[aria-pressed="true"] { background: transparent; color: var(--bg); }
+.units .pill { position: absolute; inset: 0; border-radius: 8px; background: var(--ink); }
+.units .lbl { position: relative; }
 .dash-bar .size { display: flex; align-items: center; gap: 6px; font-size: 14px; }
 .dash-bar .size .input { width: 9em; min-height: 38px; }
 .dash { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 28px; margin-top: 22px; }
 .dash .w { grid-column: span 12; position: relative; }
-.dash .w.dragging { opacity: 0.4; }
-.dash .w.over { outline: 2px dashed var(--brand); outline-offset: 6px; border-radius: 4px; }
+.dash .wi { position: relative; height: 100%; transition: opacity 0.15s; }
+.dash .wi.dragging { opacity: 0.4; }
+.dash .wi.over { outline: 2px dashed var(--brand); outline-offset: 6px; border-radius: 4px; }
 .handle { position: absolute; top: -14px; right: 0; z-index: 2; font: 16px/1 var(--font-inter), sans-serif; color: var(--mute); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; width: 28px; height: 28px; cursor: grab; opacity: 0; transition: opacity 0.15s; }
-.dash .w:hover > .handle, .handle:focus-visible { opacity: 1; }
-.dash .w > .handle + .kpis { margin-top: 0; }
+.dash .wi:hover > .handle, .handle:focus-visible { opacity: 1; }
+.dash .wi > .handle + .kpis { margin-top: 0; }
 @media (hover: none), (max-width: 980px) { .handle { display: none; } }
 .dash .w > .kpis { margin-top: 0; }
 @media (min-width: 981px) { .dash .w { grid-column: span var(--span, 12); } }
@@ -258,3 +261,28 @@ pre.sample { overflow-x: auto; background: var(--mist); padding: 12px; border-ra
 .soon h1 { font-size: clamp(36px, 6vw, 60px); margin: 36px 0 16px; }
 .soon p { font-size: 17px; opacity: 0.9; max-width: 46ch; margin: 0; }
 .soon .soon-tag { display: inline-block; margin-top: 28px; font-weight: 600; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; padding: 8px 14px; border-radius: 999px; background: rgb(255 255 255 / 0.14); border: 1px solid rgb(255 255 255 / 0.3); opacity: 1; }
+
+/* motion: drawn-in gauges, hover lift. Turned off for people who ask for less motion. */
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes grow-arc { from { stroke-dashoffset: var(--f); } to { stroke-dashoffset: 0; } }
+@keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.gauge .draw { stroke-dasharray: 1 1; animation: draw 0.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.pf-ring .grow-arc { animation: grow-arc 1s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both; }
+.split .grow-x { animation: grow-x 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both; }
+.kpi { transition: background 0.2s; }
+.kpi:not(.hero):hover { background: color-mix(in srgb, var(--mist) 60%, transparent); }
+.kpi.hero { background-image: linear-gradient(135deg, rgb(255 255 255 / 0.14), transparent 60%); }
+a.cell { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+a.cell:hover { outline: 0; transform: translateY(-2px); box-shadow: 0 6px 16px -6px rgb(11 20 48 / 0.35); }
+.rt { transition: background 0.15s, padding 0.15s; border-radius: 4px; }
+.rt:hover { padding-inline: 6px; }
+.row { transition: background 0.15s; }
+.rows .row:not(.head):hover { background: var(--mist); }
+.bar i { transform-origin: left; animation: grow-x 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.bar i[style*="right"] { transform-origin: right; }
+.btn, .toggle { transition: background 0.15s, color 0.15s, transform 0.08s; }
+.btn:active:not(:disabled), .toggle:active:not(:disabled) { transform: translateY(1px); }
+@media (prefers-reduced-motion: reduce) {
+  .gauge .draw, .pf-ring .grow-arc, .split .grow-x, .bar i { animation: none; }
+  a.cell:hover { transform: none; }
+}

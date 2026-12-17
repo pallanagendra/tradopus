@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { axisTick, shortDate, val, type Unit } from "@/lib/format";
 
@@ -48,14 +49,14 @@ export function EquityCurve({ points, unit = "usd" }: { points: { at: string; va
             </text>
           </g>
         ))}
-        <polygon points={`${X(0)},${Y(0)} ${line} ${X(pts.length - 1)},${Y(0)}`} fill={col} fillOpacity={0.16} />
-        <polyline points={line} fill="none" stroke={col} strokeWidth={2.2} strokeLinejoin="round" />
+        <motion.polygon points={`${X(0)},${Y(0)} ${line} ${X(pts.length - 1)},${Y(0)}`} fill={col} initial={{ fillOpacity: 0 }} animate={{ fillOpacity: 0.16 }} transition={{ duration: 0.8, delay: 0.6 }} />
+        <motion.polyline points={line} fill="none" stroke={col} strokeWidth={2.2} strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }} />
         {xt.map((i) => (
           <text key={i} x={X(i + 1)} y={H - 8} textAnchor={i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"}>
             {shortDate(points[i].at)}
           </text>
         ))}
-        <circle cx={X(pts.length - 1)} cy={Y(last)} r={4} fill={col} />
+        <motion.circle cx={X(pts.length - 1)} cy={Y(last)} r={4} fill={col} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1.1, type: "spring", stiffness: 400, damping: 18 }} style={{ transformBox: "fill-box", transformOrigin: "center" }} />
         {W >= 520 && (
           <text x={X(pts.length - 1) + 8} y={Y(last) + 5} style={{ fill: "var(--ink)", fontWeight: 600 }}>
             {val(last, unit)}
