@@ -3,6 +3,8 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isDemo } from "@/lib/supabase/env";
+import { sampleBars, wallClockToEpoch } from "@/lib/market/bars";
+import { excursionFromBars } from "@/lib/trading/excursion";
 import { rootSymbol } from "@/lib/trading/instruments";
 import { SAMPLE_ACCOUNT, SAMPLE_PLAYBOOKS, sampleTrades } from "@/lib/trading/sample";
 import type { Account, Grade, Playbook, Trade } from "@/lib/trading/types";
@@ -45,6 +47,11 @@ interface TradeRow {
   planned_risk: number | string | null;
   rules_followed: string[] | null;
   reviewed_at?: string | null;
+  emotions?: string[] | null;
+  confidence?: number | null;
+  followed_plan?: boolean | null;
+  mae_points?: number | string | null;
+  mfe_points?: number | string | null;
 }
 
 const n = (v: number | string | null) => (v == null ? null : Number(v));
@@ -73,13 +80,30 @@ export function rowToTrade(r: TradeRow): Trade {
     plannedRisk: n(r.planned_risk),
     rulesFollowed: r.rules_followed ?? [],
     reviewed: Boolean(r.reviewed_at),
+    emotions: r.emotions ?? [],
+    confidence: r.confidence ?? null,
+    followedPlan: r.followed_plan ?? null,
+    maePoints: n(r.mae_points ?? null),
+    mfePoints: n(r.mfe_points ?? null),
   };
+}
+
+/** MAE/MFE for the demo's trades, from the same invented bars their charts show. */
+function withSampleExcursion(list: Trade[]): Trade[] {
+  const tz = "America/New_York";
+  return list.map((t, i) => {
+    if (i >= list.length - 4) return t;
+    const open = wallClockToEpoch(t.openedAt, tz),
+      close = wallClockToEpoch(t.closedAt, tz);
+    const ex = excursionFromBars(t, sampleBars(t, open, close), open, close, 60);
+    return ex ? { ...t, ...ex } : t;
+  });
 }
 
 /** All of the viewer's trades, oldest first. */
 export const getAllTrades = cache(async (): Promise<Trade[]> => {
   const viewer = await requireViewer();
-  if (viewer.demo) return sampleTrades();
+  if (viewer.demo) return withSampleExcursion(sampleTrades());
   const supabase = await createClient();
   const out: Trade[] = [];
   const page = 1000;

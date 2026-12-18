@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { signOut } from "@/app/auth-actions";
 import { AppNav } from "@/components/AppNav";
+import { AutoSync } from "@/components/AutoSync";
 import { Logo } from "@/components/Logo";
 import { getProfile, requireViewer } from "@/lib/data";
 
@@ -35,6 +36,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           </div>
         </div>
       </header>
+      {!viewer.demo && <AutoSync />}
       <main className="band">
         <div className="wrap">{children}</div>
       </main>

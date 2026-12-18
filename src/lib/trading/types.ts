@@ -30,6 +30,16 @@ export interface Trade {
   rulesFollowed: string[];
   /** Whether the trader has marked the trade as reviewed. */
   reviewed: boolean;
+  /** How the trader felt going into the trade, like "Calm" or "FOMO". */
+  emotions?: string[];
+  /** Confidence in the trade before entry, 1 to 5. */
+  confidence?: number | null;
+  /** The trader's own answer to "did I follow my plan?". Null when not answered. */
+  followedPlan?: boolean | null;
+  /** Furthest price went against the trade while open, in points (always 0 or more). */
+  maePoints?: number | null;
+  /** Furthest price went in the trade's favour while open, in points (always 0 or more). */
+  mfePoints?: number | null;
 }
 
 /** A trade produced by an importer, before it is saved. */

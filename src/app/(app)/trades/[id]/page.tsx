@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getAllTrades, getPlaybooks, getTrade, requireViewer } from "@/lib/data";
 import { dateTime, money, pnlClass } from "@/lib/format";
 import { pointValue } from "@/lib/trading/instruments";
+import { excursionView } from "@/lib/trading/excursion";
 import { rMultiple, riskOf } from "@/lib/trading/risk";
 import { minutesHeld } from "@/lib/trading/stats";
 import { TradeChart } from "@/components/TradeChart";
@@ -32,6 +33,15 @@ export default async function TradePage({ params }: PageProps<"/trades/[id]">) {
     ["Risk", risk == null ? "add a stop" : `$${risk.toFixed(0)}`],
     ["Result", r == null ? "–" : `${r >= 0 ? "+" : "−"}${Math.abs(r).toFixed(2)}R`],
   ];
+  const ex = excursionView(trade);
+  if (ex) {
+    const inR = (v: number | null) => (v == null ? "" : `, ${v.toFixed(1)}R`);
+    facts.push(
+      ["MAE", `−${+ex.maePoints.toFixed(2)} pts${inR(ex.maeR)}`],
+      ["MFE", `+${+ex.mfePoints.toFixed(2)} pts${inR(ex.mfeR)}`],
+      ["Kept of MFE", ex.captured == null || trade.pnl <= 0 ? "–" : `${Math.round(ex.captured * 100)}%`],
+    );
+  }
   return (
     <div style={{ maxWidth: 1180 }}>
       <p><Link href="/trades" className="sub">← All trades</Link></p>

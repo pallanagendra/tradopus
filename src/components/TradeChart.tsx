@@ -15,6 +15,7 @@ import {
   type UTCTimestamp,
 } from "lightweight-charts";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { clearTradeBars, loadTradeBars, saveTradeBars, type TradeBars } from "@/app/chart-actions";
 import { aggregate, parseBarsCsv, tzOffset, wallClockToEpoch, type Bar } from "@/lib/market/bars";
 import type { Trade } from "@/lib/trading/types";
@@ -50,6 +51,7 @@ const fmtPx = (v: number) => (Math.abs(v) >= 1000 ? v.toFixed(2) : Math.abs(v) >
 export function TradeChart({ trade, demo }: { trade: Trade; demo: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
+  const router = useRouter();
   const [data, setData] = useState<TradeBars | null>(null);
   const [size, setSize] = useState<number | null>(null);
   const [legend, setLegend] = useState<Bar | null>(null);
@@ -62,11 +64,18 @@ export function TradeChart({ trade, demo }: { trade: Trade; demo: boolean }) {
   useEffect(() => {
     let live = true;
     loadTradeBars(trade.id)
-      .then((d) => live && setData(d))
+      .then((d) => {
+        if (!live) return;
+        setData(d);
+        // MAE/MFE was just worked out from these bars: show it in the trade's facts.
+        if (d.excursion && trade.maePoints == null) router.refresh();
+      })
       .catch(() => live && setData({ bars: [], step: 60, source: null, feedSymbol: null, tz: "America/New_York", error: "Couldn't load the chart." }));
     return () => {
       live = false;
     };
+    // Load once per trade (or on reload); the refresh above must not fetch the bars again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trade.id, reload]);
 
   // Redraw in the other palette when the system switches between light and dark.
@@ -191,6 +200,7 @@ export function TradeChart({ trade, demo }: { trade: Trade; demo: boolean }) {
         else {
           setSize(null);
           setReload((n) => n + 1);
+          router.refresh();
         }
       });
     });
