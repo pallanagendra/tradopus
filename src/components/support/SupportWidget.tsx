@@ -6,6 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { sendSupportRequest } from "@/app/support-actions";
 import { OctoMark } from "@/components/Logo";
+import { emailSupport } from "@/lib/support/notify";
 import "./support.css";
 
 interface Msg {
@@ -121,8 +122,15 @@ export function SupportWidget() {
         page: path,
         transcript: msgs.filter((m) => m !== GREETING).map(({ role, content }) => ({ role, content })),
       });
-      if (res.error) setFormError(res.error);
-      else setView("sent");
+      if (res.error) {
+        setFormError(res.error);
+        return;
+      }
+      // Saved. Email support too; the question is in the support inbox even if this fails.
+      if (res.id && res.id !== "demo") {
+        await emailSupport({ id: res.id, name: form.name, email: form.email, subject: form.subject || form.question.slice(0, 80), question: form.question, page: path, priority: res.priority, category: res.category });
+      }
+      setView("sent");
     });
   }
 
