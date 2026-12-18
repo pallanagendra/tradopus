@@ -102,7 +102,8 @@ function ConnRow({ c, onEdit }: { c: Connection; onEdit: () => void }) {
 }
 
 function ConnForm({ conn, accounts, onDone, canCancel, demo }: { conn: Connection | null; accounts: string[]; onDone: () => void; canCancel: boolean; demo: boolean }) {
-  const [provider, setProvider] = useState<Provider>(conn?.provider ?? "ibkr_flex");
+  const [tab, setTab] = useState<Provider | "soon">(conn?.provider ?? "ibkr_flex");
+  const provider: Provider = tab === "soon" ? "ibkr_flex" : tab;
   const [label, setLabel] = useState(conn?.label ?? "");
   const [accountName, setAccountName] = useState(conn?.accountName ?? accounts[0] ?? "Main");
   const [queryId, setQueryId] = useState(conn?.settings.queryId ?? "");
@@ -134,14 +135,25 @@ function ConnForm({ conn, accounts, onDone, canCancel, demo }: { conn: Connectio
       <h3>{editing ? `Edit ${conn.label}` : "Connect a broker"}</h3>
       {!editing && (
         <div className="units" role="group" aria-label="Broker" style={{ width: "fit-content", marginBottom: 6 }}>
-          {(["ibkr_flex", "snaptrade"] as Provider[]).map((p) => (
-            <button key={p} type="button" className="toggle" aria-pressed={provider === p} onClick={() => setProvider(p)} style={provider === p ? { background: "var(--ink)", color: "var(--bg)" } : undefined}>
-              {NAME[p]}
+          {(["ibkr_flex", "snaptrade", "soon"] as const).map((p) => (
+            <button key={p} type="button" className="toggle" aria-pressed={tab === p} onClick={() => setTab(p)} style={tab === p ? { background: "var(--ink)", color: "var(--bg)" } : undefined}>
+              {p === "soon" ? <>More brokers <span className="soon-badge">Soon</span></> : NAME[p]}
             </button>
           ))}
         </div>
       )}
 
+      {tab === "soon" ? (
+        <div className="sync-soon">
+          <p>
+            <b>Auto-sync for more brokers is coming soon.</b> We&apos;re working on direct connections for platforms like Tradovate, NinjaTrader, TopstepX, Rithmic and
+            TradeStation.
+          </p>
+          <p className="sub">Until then, export a CSV from your platform and drop it in Import a CSV below. Tradopus reads all of these platforms&apos; exports today.</p>
+          {canCancel && <button className="btn ghost" type="button" onClick={onDone} style={{ marginTop: 12 }}>Close</button>}
+        </div>
+      ) : (
+      <>
       {provider === "ibkr_flex" ? (
         <ol className="sync-steps">
           <li>In IBKR Client Portal, open <b>Performance &amp; Reports → Flex Queries</b> and create a <b>Trade Confirmation</b> Flex query (it updates during the day). Tick the Trade Confirmations section with Account ID, Symbol, Asset Category, Buy/Sell, Quantity, Price, Commission, Date/Time and Execution ID. Set the format to <b>XML</b> and the period as long as it allows. An Activity Flex query with the Trades section at Execution level also works, but it only updates once a day.</li>
@@ -180,6 +192,8 @@ function ConnForm({ conn, accounts, onDone, canCancel, demo }: { conn: Connectio
         {canCancel && <button className="btn ghost" type="button" onClick={onDone} disabled={pending}>Cancel</button>}
         <span className="sub" role="status" style={{ fontSize: 14 }}>{msg}</span>
       </div>
+      </>
+      )}
     </form>
   );
 }

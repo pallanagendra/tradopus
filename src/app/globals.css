@@ -569,3 +569,8 @@ a.cell:hover { outline: 0; transform: translateY(-2px); box-shadow: 0 6px 16px -
 .sync-steps { list-style: decimal; margin: 8px 0 4px; padding-left: 22px; color: var(--mute); font-size: 14px; display: grid; gap: 6px; max-width: 80ch; }
 .sync-steps b { color: var(--ink); font-weight: 600; }
 .sync-steps a { color: var(--brand); }
+.soon-badge { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; background: var(--accent); color: #fff; vertical-align: 1px; }
+.sync-soon { border: 1px dashed var(--line); border-radius: 10px; padding: 14px 16px; margin-top: 8px; max-width: 80ch; }
+.sync-soon p { margin: 0 0 6px; }
+.sync-form .units { flex-wrap: wrap; max-width: 100%; }
+.sync-form .units .toggle { white-space: nowrap; }
