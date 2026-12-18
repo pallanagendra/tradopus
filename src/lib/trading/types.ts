@@ -28,6 +28,8 @@ export interface Trade {
   plannedRisk: number | null;
   /** The playbook rules the trader says this trade followed. */
   rulesFollowed: string[];
+  /** Whether the trader has marked the trade as reviewed. */
+  reviewed: boolean;
 }
 
 /** A trade produced by an importer, before it is saved. */

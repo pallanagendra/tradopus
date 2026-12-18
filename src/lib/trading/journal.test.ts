@@ -4,7 +4,7 @@ import type { Trade } from "./types";
 
 const t = (id: string, openedAt: string, closedAt: string, pnl: number, fees = 2, qty = 1): Trade => ({
   id, accountId: null, symbol: "MES", side: "long", qty, entryPrice: null, exitPrice: null, openedAt, closedAt, fees, pnl,
-  setup: null, tags: [], mistakes: [], notes: null, grade: null, source: null, stopPrice: null, plannedRisk: null, rulesFollowed: [],
+  setup: null, tags: [], mistakes: [], notes: null, grade: null, source: null, stopPrice: null, plannedRisk: null, rulesFollowed: [], reviewed: false,
 });
 
 describe("journalDays", () => {

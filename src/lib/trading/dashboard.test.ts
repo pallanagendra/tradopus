@@ -25,6 +25,7 @@ const base: Trade = {
   stopPrice: null,
   plannedRisk: null,
   rulesFollowed: [],
+  reviewed: false,
 };
 let id = 0;
 const t = (day: string, pnl: number, over: Partial<Trade> = {}): Trade => ({

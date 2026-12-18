@@ -176,3 +176,63 @@ export async function saveDayNote(day: string, notes: string): Promise<{ error?:
   revalidatePath("/journal");
   return {};
 }
+
+const MAX_BULK = 1000;
+const cleanIds = (ids: unknown) =>
+  Array.isArray(ids) ? [...new Set(ids.filter((x): x is string => typeof x === "string" && x.length > 0 && x.length <= 64))].slice(0, MAX_BULK) : [];
+
+/** Marks trades as reviewed, or not reviewed. */
+export async function setReviewed(ids: string[], reviewed: boolean): Promise<{ error?: string }> {
+  if (isDemo) return { error: DEMO };
+  const list = cleanIds(ids);
+  if (!list.length) return { error: "Pick at least one trade." };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("trades")
+    .update({ reviewed_at: reviewed ? new Date().toISOString() : null })
+    .in("id", list);
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return {};
+}
+
+/** Changes several trades at once: sets their setup, or adds a mistake or tag to each. */
+export async function bulkEditTrades(ids: string[], patch: { setup?: string | null; addMistake?: string; addTag?: string }): Promise<{ error?: string }> {
+  if (isDemo) return { error: DEMO };
+  const list = cleanIds(ids);
+  if (!list.length) return { error: "Pick at least one trade." };
+  const supabase = await createClient();
+  if ("setup" in patch) {
+    const { error } = await supabase
+      .from("trades")
+      .update({ setup: patch.setup?.trim().slice(0, 80) || null })
+      .in("id", list);
+    if (error) return { error: error.message };
+  }
+  const add = (patch.addMistake ?? patch.addTag)?.trim().slice(0, 60);
+  if (add) {
+    const col = patch.addMistake ? "mistakes" : "tags";
+    const { data, error } = await supabase.from("trades").select(`id, ${col}`).in("id", list);
+    if (error) return { error: error.message };
+    for (const row of (data ?? []) as unknown as Record<string, string[] | null | string>[]) {
+      const cur = (row[col] as string[] | null) ?? [];
+      if (cur.includes(add) || cur.length >= 30) continue;
+      const { error: e } = await supabase.from("trades").update({ [col]: [...cur, add] }).eq("id", row.id as string);
+      if (e) return { error: e.message };
+    }
+  }
+  revalidatePath("/", "layout");
+  return {};
+}
+
+/** Deletes several trades. */
+export async function deleteTrades(ids: string[]): Promise<{ error?: string }> {
+  if (isDemo) return { error: DEMO };
+  const list = cleanIds(ids);
+  if (!list.length) return { error: "Pick at least one trade." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("trades").delete().in("id", list);
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return {};
+}
