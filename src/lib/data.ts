@@ -196,3 +196,34 @@ export const getProfile = cache(async (): Promise<Profile> => {
     onboarded: Boolean(data?.onboarded_at),
   };
 });
+
+/** Demo notes on the sample account's last trading days. */
+function sampleDayNotes(trades: Trade[]): Record<string, string> {
+  const days = [...new Set(trades.map((t) => t.closedAt.slice(0, 10)))].sort().reverse();
+  const notes = [
+    "Plan for the day:\nOnly A setups at the open, flat by 11:00.\n\nWhat went well:\nWaited for the reclaim to hold before getting in.\n\nWhat to improve:\nTook a fourth trade out of boredom after lunch.\n\nFocus for tomorrow:\nTwo trades max before 10:30.",
+    "Choppy open, sat on my hands for the first 15 minutes. Good discipline on stops today.",
+    "Felt rushed after the first loss. Walked away for 20 minutes, which helped.",
+  ];
+  const out: Record<string, string> = {};
+  [0, 1, 3].forEach((i, k) => {
+    if (days[i]) out[days[i]] = notes[k];
+  });
+  return out;
+}
+
+/** The viewer's daily journal notes, by "YYYY-MM-DD". */
+export const getDayNotes = cache(async (): Promise<Record<string, string>> => {
+  const viewer = await requireViewer();
+  if (viewer.demo) return sampleDayNotes(await getAllTrades());
+  const supabase = await createClient();
+  const out: Record<string, string> = {};
+  const page = 1000;
+  for (let from = 0; ; from += page) {
+    const { data, error } = await supabase.from("journal_days").select("day, notes").order("day", { ascending: false }).range(from, from + page - 1);
+    if (error) throw new Error(error.message);
+    for (const r of data as { day: string; notes: string }[]) if (r.notes) out[r.day] = r.notes;
+    if (!data || data.length < page) break;
+  }
+  return out;
+});
