@@ -6,10 +6,11 @@ import { AppNav } from "@/components/AppNav";
 import { AutoSync } from "@/components/AutoSync";
 import { Logo } from "@/components/Logo";
 import { getProfile, requireViewer } from "@/lib/data";
+import { isSupportStaff } from "@/app/support-actions";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const viewer = await requireViewer();
-  const profile = await getProfile();
+  const [profile, staff] = await Promise.all([getProfile(), isSupportStaff()]);
   if (!profile.onboarded) redirect("/welcome");
   return (
     <>
@@ -27,6 +28,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             <AppNav />
           </Suspense>
           <div style={{ display: "flex", gap: 10, alignItems: "center", fontSize: 14 }}>
+            {staff && <Link href="/support-inbox" className="sub" style={{ fontSize: 14 }}>Support inbox</Link>}
             <Link href="/settings" className="sub" style={{ fontSize: 14 }} title={viewer.email ?? undefined}>{profile.displayName || viewer.email || "Settings"}</Link>
             {!viewer.demo && (
               <form action={signOut}>
