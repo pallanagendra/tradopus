@@ -107,8 +107,10 @@ export async function syncConnection(supabase: SupabaseClient, c: Connection, fe
       } catch {
         throw new Error("The SnapTrade key is damaged. Add it again.");
       }
-      // A week of overlap catches fills the broker reported late; the first sync reaches back two years.
-      const since = new Date(c.lastSyncAt ? Date.parse(c.lastSyncAt) - 7 * 86400000 : Date.now() - 730 * 86400000).toISOString().slice(0, 10);
+      // A week of overlap catches fills the broker reported late. The first sync, and any sync after a failed one
+      // (whose time says nothing about what was fetched), reaches back two years; stored fills drop the repeats.
+      const fromOk = c.lastSyncAt && c.lastStatus === "ok";
+      const since = new Date(fromOk ? Date.parse(c.lastSyncAt!) - 7 * 86400000 : Date.now() - 730 * 86400000).toISOString().slice(0, 10);
       got = await fetchSnapFills(key, since, fetcher);
     }
 

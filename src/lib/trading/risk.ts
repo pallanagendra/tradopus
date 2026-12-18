@@ -39,10 +39,13 @@ export function rStats(list: Trade[]): RStats {
   return { counted, totalR: total, avgR: counted ? total / counted : 0, oversizedLosses: over };
 }
 
-/** Whether a trade followed every rule of its setup's playbook. Null when the setup has no playbook or no rules. */
+/**
+ * Whether a trade followed every rule of its setup's playbook. Null when the setup has no playbook or no rules, or
+ * when no rule is ticked yet: an imported trade nobody has gone through hasn't broken its plan.
+ */
 export function followedPlan(t: Trade, playbooks: Map<string, Playbook>): boolean | null {
   const pb = t.setup ? playbooks.get(t.setup) : undefined;
-  if (!pb || !pb.rules.length) return null;
+  if (!pb || !pb.rules.length || !t.rulesFollowed.length) return null;
   return pb.rules.every((r) => t.rulesFollowed.includes(r));
 }
 

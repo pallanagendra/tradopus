@@ -21,7 +21,10 @@ export default async function RiskPage({ searchParams }: PageProps<"/risk">) {
       </>
     );
   }
-  const acct = accounts.find((a) => a.id === sp.account) ?? accounts[0];
+  // Without a pick, open the account with the most trades: onboarding makes an empty "Main account" that sorts first.
+  const count = (id: string) => all.filter((t) => t.accountId === id).length;
+  const busiest = accounts.reduce((best, a) => (count(a.id) > count(best.id) ? a : best), accounts[0]);
+  const acct = accounts.find((a) => a.id === sp.account) ?? busiest;
   const trades = all.filter((t) => t.accountId === acct.id);
   const rep = riskReport(trades, acct);
   const r = rStats(trades);

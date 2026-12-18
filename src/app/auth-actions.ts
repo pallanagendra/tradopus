@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { isDemo } from "@/lib/supabase/env";
+import { isDemo, SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 import { authErrorMessage, passwordProblem, safeNext } from "@/lib/auth";
 
 export type AuthState = { error?: string; message?: string; email?: string } | undefined;
@@ -53,8 +53,21 @@ export async function sendMagicLink(_: AuthState, form: FormData): Promise<AuthS
   return { message: `Check ${email(form)} for a sign-in link. It works once and expires in an hour.`, email: email(form) };
 }
 
+async function googleEnabled(): Promise<boolean> {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY } });
+    if (!res.ok) return true; // Can't tell: let Supabase decide.
+    const body = (await res.json()) as { external?: { google?: boolean } };
+    return body.external?.google !== false;
+  } catch {
+    return true;
+  }
+}
+
 export async function signInWithGoogle(form: FormData) {
   if (isDemo) redirect("/dashboard");
+  // Supabase answers a sign-in with a provider that is switched off with a bare JSON error page, so ask first.
+  if (!(await googleEnabled())) redirect(`/login?error=${encodeURIComponent("Google sign-in isn't set up yet. Use your email instead.")}`);
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",

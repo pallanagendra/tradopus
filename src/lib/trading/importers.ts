@@ -105,12 +105,16 @@ export interface ImportOptions {
   feePerContractSide?: number;
 }
 
-/** Finds the header row: the first row among the first 40 that matches the most known column names. */
+/**
+ * Finds the header row: the row that matches the most known column names. Statements from thinkorswim and
+ * Interactive Brokers put the trades section after other sections, often hundreds of rows in, so every row is
+ * looked at (the earliest wins a tie).
+ */
 function findHeader(rows: string[][]): number {
   const known = new Set(Object.values(A).flat());
   let best = 0,
     bestScore = -1;
-  for (let i = 0; i < Math.min(rows.length, 40); i++) {
+  for (let i = 0; i < rows.length; i++) {
     const score = rows[i].filter((c) => known.has(normHeader(c))).length;
     if (score > bestScore) {
       best = i;
@@ -170,9 +174,17 @@ export function importCsv(text: string, opts: ImportOptions = {}): ImportResult 
   const cols: Cols = new Map();
   headers.forEach((h, i) => {
     const k = normHeader(h);
-    if (!cols.has(k)) cols.set(k, i);
+    // Tradovate exports carry raw "_timestamp" (UTC) next to "Timestamp" (local): the plain name wins.
+    if (!cols.has(k) || (headers[cols.get(k)!].trim().startsWith("_") && !h.trim().startsWith("_"))) cols.set(k, i);
   });
-  const data = rows.slice(hi + 1).filter((r) => r.length > 1).map((r) => new Row(cols, r));
+  // A statement can have more sections after the trades: a one-cell row is a section title, so stop there.
+  const after = rows.slice(hi + 1);
+  const end = after.findIndex((r) => r.filter((c) => c.trim() !== "").length === 1 && r[0].trim() !== "" && !/^\d/.test(r[0].trim()));
+  let body = end === -1 ? after : after.slice(0, end);
+  // IBKR Activity Statements start every row with its section name ("Trades,Header,…" then "Trades,Data,…"):
+  // keep only the rows of the section the header belongs to.
+  if (normHeader(headers[1] ?? "") === "header" && headers[0]?.trim()) body = body.filter((r) => r[0]?.trim() === headers[0].trim());
+  const data = body.filter((r) => r.length > 1).map((r) => new Row(cols, r));
   const meta = FORMATS.find((f) => f.id === fmt)!;
   const shift = opts.shiftHours ?? 0;
   const t = (s: string) => {
@@ -202,7 +214,7 @@ export function importCsv(text: string, opts: ImportOptions = {}): ImportResult 
     open = res.openPositions;
   } else {
     for (const r of data) {
-      const tr = readTrade(fmt, r, t, cols);
+      const tr = readTrade(fmt, r, t, cols, opts);
       if (!tr) {
         skipped++;
         continue;
@@ -216,7 +228,7 @@ export function importCsv(text: string, opts: ImportOptions = {}): ImportResult 
   return { format: { id: fmt, name: meta.name }, trades, skippedRows: skipped, openPositions: open, warnings };
 }
 
-function readTrade(fmt: FormatId, r: Row, t: (s: string) => string | null, cols: Cols): ImportedTrade | null {
+function readTrade(fmt: FormatId, r: Row, t: (s: string) => string | null, cols: Cols, opts: ImportOptions = {}): ImportedTrade | null {
   let symbol = "",
     side: Side = "long",
     qty = NaN,
@@ -293,6 +305,11 @@ function readTrade(fmt: FormatId, r: Row, t: (s: string) => string | null, cols:
     }
   }
 
+  // Tradovate's Performance report and some trade lists carry no fees: use the fee per contract the trader typed.
+  if (!fees && opts.feePerContractSide && qty > 0 && !isNaN(pnl)) {
+    fees = qty * opts.feePerContractSide * 2;
+    pnl -= fees;
+  }
   if (!symbol || !openedAt || !closedAt || isNaN(pnl) || !(qty > 0)) return null;
   const e = isNaN(entry) ? null : entry,
     x = isNaN(exit) ? null : exit;

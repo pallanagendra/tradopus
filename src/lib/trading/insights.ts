@@ -73,10 +73,17 @@ export interface DayDiscipline {
   pnl: number;
 }
 
-/** Share of each day's trades that were clean (no slip), oldest first. */
+/** Whether the trader has gone through a trade at all: marked it reviewed or logged anything about how it went. */
+export const isJournaled = (t: Trade) =>
+  t.reviewed || t.mistakes.length > 0 || (t.emotions?.length ?? 0) > 0 || t.followedPlan != null || t.rulesFollowed.length > 0 || t.grade != null;
+
+/**
+ * Share of each day's trades that were clean (no slip), oldest first. Only trades the trader has gone through count:
+ * a freshly imported trade has no mistakes simply because nobody has looked at it yet.
+ */
 export function disciplineByDay(list: Trade[], playbooks: Map<string, Playbook>): DayDiscipline[] {
   const m = new Map<string, DayDiscipline>();
-  for (const t of byClose(list)) {
+  for (const t of byClose(list).filter(isJournaled)) {
     const k = dayOf(t.closedAt);
     const d = m.get(k) ?? { day: k, trades: 0, clean: 0, pnl: 0 };
     d.trades++;

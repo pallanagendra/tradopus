@@ -144,3 +144,51 @@ describe("stats", () => {
     expect(s.wins + s.losses).toBeLessThanOrEqual(s.n);
   });
 });
+
+describe("statements and quirks found in end-to-end testing", () => {
+  it("finds the trades section of a thinkorswim statement past row 40 and stops at the next section", () => {
+    const cash = Array.from({ length: 60 }, (_, i) => `11/3/26,09:${String(i).padStart(2, "0")}:00,TRD,${i},BOT +1 /MESZ26 @6850,,-1.24,1000.00`).join("\n");
+    const csv = `Account Statement\n\nCash Balance\nDATE,TIME,TYPE,REF #,DESCRIPTION,Misc Fees,Commissions & Fees,AMOUNT,BALANCE\n${cash}\n\nAccount Trade History\n,Exec Time,Spread,Side,Qty,Pos Effect,Symbol,Exp,Strike,Type,Price,Net Price,Order Type\n,11/3/26 09:41:12,FUTURE,BUY,+1,TO OPEN,/MESZ26,DEC 26,,FUTURE,6850.25,6850.25,MKT\n,11/3/26 09:45:12,FUTURE,SELL,-1,TO CLOSE,/MESZ26,DEC 26,,FUTURE,6852.25,6852.25,MKT\n\nProfits and Losses\nSymbol,Description,P/L Open,P/L Day\n/MESZ26,Micro E-mini,$0.00,$10.00\n`;
+    const r = importCsv(csv);
+    expect(r.format?.id).toBe("thinkorswim");
+    expect(r.trades).toHaveLength(1);
+    expect(r.trades[0].pnl).toBe(10);
+    expect(r.warnings).toEqual([]);
+  });
+
+  it("keeps only the Trades rows of an IBKR Activity Statement", () => {
+    const csv = `Statement,Header,Field Name,Field Value
+Statement,Data,Title,Activity Statement
+Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,C. Price,Proceeds,Comm/Fee,Basis,Realized P/L,MTM P/L,Code
+Trades,Data,Order,Futures,USD,MESZ6,"2026-11-03, 09:41:12",1,6850.25,6850,-34251.25,-0.62,34251.87,0,1.25,O
+Trades,Data,Order,Futures,USD,MESZ6,"2026-11-03, 09:45:12",-1,6852.25,6850,34261.25,-0.62,-34251.87,8.76,0,C
+Trades,SubTotal,,Futures,USD,MESZ6,,0,,,10,-1.24,0,8.76,0,
+Deposits & Withdrawals,Header,Currency,Settle Date,Description,Amount
+Deposits & Withdrawals,Data,USD,2026-11-01,Electronic Fund Transfer,5000`;
+    const r = importCsv(csv);
+    expect(r.trades.map((t) => t.pnl)).toEqual([8.76]);
+    expect(r.warnings).toEqual([]);
+  });
+
+  it("reads Tradovate fill times from Timestamp, not the UTC _timestamp column", () => {
+    const csv = `_id,_orderId,_contractId,_timestamp,_tradeDate,_action,_qty,_price,Fill ID,Order ID,Timestamp,Date,B/S,Quantity,Price,Contract,Product,commission
+1,10,99,2026-11-03T15:41:12.000Z,2026-11-03,Buy,1,6850.25,1,10,11/03/2026 09:41:12,11/3/26, Buy,1,6850.25,MESZ6,MES,0.62
+2,11,99,2026-11-03T15:45:12.000Z,2026-11-03,Sell,1,6852.25,2,11,11/03/2026 09:45:12,11/3/26, Sell,1,6852.25,MESZ6,MES,0.62`;
+    const r = importCsv(csv);
+    expect(r.format?.id).toBe("tradovate-fills");
+    expect(r.trades[0].openedAt).toBe("2026-11-03T09:41:12");
+  });
+
+  it("values TradeStation @-prefixed futures symbols", () => {
+    expect(rootSymbol("@MESZ26")).toBe("MES");
+    expect(pointValue("@MNQZ26")).toBe(2);
+  });
+
+  it("applies the typed fee to round-trip files that carry none", () => {
+    const csv = `symbol,_priceFormat,_priceFormatType,_tickSize,buyFillId,sellFillId,qty,buyPrice,sellPrice,pnl,boughtTimestamp,soldTimestamp,duration
+MESZ6,-2,0,0.25,1,2,2,6850.25,6852.25,$20.00,11/03/2026 09:41:12,11/03/2026 09:45:12,4min`;
+    const r = importCsv(csv, { feePerContractSide: 0.62 });
+    expect(r.trades[0].fees).toBe(2.48);
+    expect(r.trades[0].pnl).toBe(17.52);
+  });
+});
