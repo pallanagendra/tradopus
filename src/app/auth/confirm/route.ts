@@ -19,5 +19,12 @@ export async function GET(request: NextRequest) {
     : code
       ? await supabase.auth.exchangeCodeForSession(code)
       : { error: new Error("Missing token") };
+  // A link opened in another browser than the one that asked for it (say, the email app on a phone) can't finish a
+  // code sign-in: the code's other half stays in the first browser. Supabase has already confirmed the address by
+  // then, so say so instead of calling the link broken.
+  if (error && code && !tokenHash && /code verifier|code_verifier|both auth code/i.test(error.message)) {
+    const to = next.startsWith("/reset-password") ? "/login?mode=forgot&error=browser" : `/login?confirmed=1&next=${encodeURIComponent(next)}`;
+    return NextResponse.redirect(new URL(to, request.url));
+  }
   return NextResponse.redirect(new URL(error ? "/login?error=confirm" : next, request.url));
 }

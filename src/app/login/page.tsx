@@ -18,6 +18,8 @@ const TITLES: Record<Mode, [string, string]> = {
 
 function notice(sp: Record<string, string | string[] | undefined>): { kind: "err" | "ok"; text: string } | null {
   if (sp.signedout) return { kind: "ok", text: "You're signed out." };
+  if (sp.confirmed) return { kind: "ok", text: "Your email is confirmed. Sign in to continue." };
+  if (sp.error === "browser") return { kind: "err", text: "Open the reset link in the same browser where you asked for it, or ask for a new link below." };
   if (sp.error === "confirm") return { kind: "err", text: "That link didn't work. It may have expired or been used already. Ask for a new one below." };
   if (typeof sp.error === "string" && sp.error) return { kind: "err", text: sp.error.slice(0, 200) };
   return null;
