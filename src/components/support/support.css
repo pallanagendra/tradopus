@@ -1,0 +1,85 @@
+/* Help bubble and panel (SupportWidget). Kept out of globals.css on purpose. */
+.sup { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); z-index: 60; }
+.sup-fab { width: 56px; height: 56px; border-radius: 999px; border: 0; display: grid; place-items: center; cursor: pointer; color: #fff; background: var(--brand-solid); box-shadow: 0 8px 24px color-mix(in srgb, var(--brand-solid) 40%, transparent), 0 2px 6px rgb(0 0 0 / 0.18); }
+.sup-fab:focus-visible { outline: 3px solid color-mix(in srgb, var(--brand) 55%, transparent); outline-offset: 3px; }
+
+.sup-panel { position: absolute; right: 0; bottom: 72px; width: min(390px, calc(100vw - 32px)); height: min(600px, calc(100svh - 110px)); display: flex; flex-direction: column; overflow: hidden; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 24px 60px rgb(7 13 31 / 0.22), 0 4px 14px rgb(7 13 31 / 0.1); transform-origin: bottom right; }
+@media (max-width: 520px) {
+  .sup-panel { position: fixed; inset: auto 8px calc(80px + env(safe-area-inset-bottom, 0px)) 8px; width: auto; height: min(640px, calc(100svh - 100px)); }
+}
+
+.sup-head { display: flex; align-items: center; gap: 10px; padding: 14px 12px 14px 16px; color: #fff; background: radial-gradient(130% 120% at 100% 0%, color-mix(in srgb, #fff 16%, var(--brand-solid)) 0%, var(--brand-solid) 45%, var(--brand-deep) 100%); }
+.sup-avatar { width: 36px; height: 36px; border-radius: 999px; display: grid; place-items: center; background: rgb(255 255 255 / 0.16); flex: none; }
+.sup-title { font-family: var(--font-display-face), var(--font-inter), sans-serif; font-weight: 600; font-size: 16px; letter-spacing: -0.01em; }
+.sup-status { font-size: 12.5px; opacity: 0.85; }
+.sup-x { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: #fff; cursor: pointer; }
+.sup-x:hover { background: rgb(255 255 255 / 0.14); }
+.sup-x:focus-visible { outline: 2px solid #fff; }
+
+.sup-list { flex: 1; overflow-y: auto; padding: 16px 14px 8px; display: flex; flex-direction: column; gap: 10px; overscroll-behavior: contain; }
+.sup-msg { display: flex; flex-direction: column; align-items: flex-start; max-width: 88%; }
+.sup-msg.user { align-self: flex-end; align-items: flex-end; }
+.sup-bubble { padding: 9px 12px; border-radius: 14px 14px 14px 4px; background: var(--mist); font-size: 14.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sup-msg.user .sup-bubble { background: var(--brand-solid); color: #fff; border-radius: 14px 14px 4px 14px; }
+.sup-sources { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.sup-src { font-size: 12.5px; color: var(--brand); text-decoration: none; padding: 3px 9px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--brand) 30%, var(--line)); }
+.sup-src:hover { background: color-mix(in srgb, var(--brand) 10%, transparent); }
+.sup-handoff { margin-top: 8px; }
+
+.sup-typing { display: inline-flex; gap: 4px; padding: 12px 14px; }
+.sup-typing span { width: 6px; height: 6px; border-radius: 999px; background: var(--mute); animation: sup-dot 1s infinite ease-in-out; }
+.sup-typing span:nth-child(2) { animation-delay: 0.15s; }
+.sup-typing span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes sup-dot { 0%, 80%, 100% { opacity: 0.3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .sup-typing span { animation: none; opacity: 0.6; } }
+
+.sup-starters { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 4px; }
+.sup-chip { font: inherit; font-size: 13.5px; text-align: left; color: var(--brand); background: transparent; border: 1px solid color-mix(in srgb, var(--brand) 35%, var(--line)); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.sup-chip:hover { background: color-mix(in srgb, var(--brand) 10%, transparent); }
+.sup-chip:focus-visible, .sup-link:focus-visible, .sup-send:focus-visible, .sup-src:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+.sup-compose { display: flex; align-items: flex-end; gap: 8px; margin: 6px 12px 0; padding: 6px 6px 6px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); }
+.sup-compose:focus-within { border-color: color-mix(in srgb, var(--brand) 60%, var(--line)); }
+.sup-input { flex: 1; resize: none; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 16px; line-height: 1.4; max-height: 120px; padding: 6px 0; field-sizing: content; }
+.sup-send { width: 36px; height: 36px; flex: none; border: 0; border-radius: 10px; display: grid; place-items: center; color: #fff; background: var(--brand-solid); cursor: pointer; }
+.sup-send:disabled { opacity: 0.4; cursor: default; }
+.sup-foot { padding: 8px 14px 12px; font-size: 13px; color: var(--mute); text-align: center; }
+.sup-link { font: inherit; color: var(--brand); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+
+.sup-form { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.sup-form label { display: flex; flex-direction: column; gap: 4px; }
+.sup-form label > span { font-size: 13px; color: var(--mute); }
+.sup-form .input { width: 100%; }
+.sup-form textarea.input { resize: vertical; min-height: 110px; }
+.sup-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 360px) { .sup-row { grid-template-columns: 1fr; } }
+.sup-lead { margin: 0; font-size: 14.5px; }
+.sup-note { margin: 0; font-size: 12.5px; color: var(--mute); }
+.sup-error { margin: 0; font-size: 13.5px; color: var(--downink); }
+
+.sup-sent { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; padding: 24px; }
+.sup-sent h3 { margin: 4px 0 0; font-size: 20px; }
+.sup-sent p { margin: 0 0 8px; color: var(--mute); max-width: 32ch; }
+.sup-check { width: 56px; height: 56px; border-radius: 999px; display: grid; place-items: center; color: #fff; background: var(--up); }
+
+/* Support inbox page */
+.inbox { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 24px; margin-top: 20px; align-items: start; }
+@media (max-width: 900px) { .inbox { grid-template-columns: minmax(0, 1fr); } }
+.inbox-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
+.inbox-list { display: flex; flex-direction: column; border-top: 1px solid var(--ink); }
+.inbox-row { display: block; text-decoration: none; padding: 12px 10px; border-bottom: 1px solid var(--line); border-radius: 0; }
+.inbox-row:hover { background: var(--mist); }
+.inbox-row[aria-current="true"] { background: color-mix(in srgb, var(--brand) 10%, var(--panel)); box-shadow: inset 3px 0 0 var(--brand-solid); }
+.inbox-row .top { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--mute); }
+.inbox-row .subj { font-weight: 600; margin: 2px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inbox-row .snip { font-size: 13.5px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inbox-pri { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding: 1px 7px; border-radius: 999px; background: var(--mist); color: var(--mute); }
+.inbox-pri.high { background: color-mix(in srgb, var(--down) 16%, var(--panel)); color: var(--downink); }
+.inbox-pri.low { background: transparent; border: 1px solid var(--line); }
+.inbox-detail { border-top: 1px solid var(--ink); padding-top: 14px; }
+.inbox-q { white-space: pre-wrap; background: var(--mist); border-radius: 12px; padding: 12px 14px; margin: 12px 0; }
+.inbox-chat { font-size: 13.5px; color: var(--mute); border-left: 3px solid var(--line); padding-left: 12px; margin: 8px 0 16px; white-space: pre-wrap; }
+.inbox-chat b { color: var(--ink); font-weight: 600; }
+.inbox-draft { width: 100%; min-height: 220px; resize: vertical; }
+.inbox-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.inbox-ai { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--brand); }

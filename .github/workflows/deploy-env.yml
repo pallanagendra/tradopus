@@ -36,6 +36,8 @@ jobs:
       NEXT_PUBLIC_SITE_URL: ${{ vars.SITE_URL }}
       # Production shows a coming-soon page until the production environment's LAUNCHED variable is "true".
       NEXT_PUBLIC_LAUNCHED: ${{ vars.LAUNCHED }}
+      # Optional: Web3Forms access key, so new support questions are emailed (see docs/DEPLOY.md, "Support").
+      NEXT_PUBLIC_WEB3FORMS_KEY: ${{ vars.WEB3FORMS_KEY }}
     steps:
       - uses: actions/checkout@v4
 
