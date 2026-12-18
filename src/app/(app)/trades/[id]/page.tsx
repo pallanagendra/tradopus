@@ -6,6 +6,7 @@ import { dateTime, money, pnlClass } from "@/lib/format";
 import { pointValue } from "@/lib/trading/instruments";
 import { rMultiple, riskOf } from "@/lib/trading/risk";
 import { minutesHeld } from "@/lib/trading/stats";
+import { TradeChart } from "@/components/TradeChart";
 import { JournalForm } from "./JournalForm";
 
 export const metadata: Metadata = { title: "Trade" };
@@ -32,11 +33,13 @@ export default async function TradePage({ params }: PageProps<"/trades/[id]">) {
     ["Result", r == null ? "–" : `${r >= 0 ? "+" : "−"}${Math.abs(r).toFixed(2)}R`],
   ];
   return (
-    <div style={{ maxWidth: 820 }}>
+    <div style={{ maxWidth: 1180 }}>
       <p><Link href="/trades" className="sub">← All trades</Link></p>
       <h1 style={{ textTransform: "capitalize" }}>{trade.side} {trade.qty} {trade.symbol}</h1>
       <div className={`fig ${pnlClass(trade.pnl)}`}>{money(trade.pnl, 2)}</div>
       <p className="sub">{dateTime(trade.openedAt)} to {dateTime(trade.closedAt).slice(11)}{trade.source ? `, imported from ${trade.source}` : ""}</p>
+      <TradeChart trade={trade} demo={viewer.demo} />
+      <div style={{ maxWidth: 820 }}>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(7em, 1fr))", gap: 10, margin: "18px 0 8px" }}>
         {facts.map(([k, v]) => (
           <div key={k} style={{ borderTop: "1px solid var(--line)", paddingTop: 6 }}>
@@ -46,6 +49,7 @@ export default async function TradePage({ params }: PageProps<"/trades/[id]">) {
         ))}
       </div>
       <JournalForm trade={trade} setups={setups} mistakeOptions={mistakes} playbooks={playbooks} demo={viewer.demo} />
+      </div>
     </div>
   );
 }
