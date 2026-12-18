@@ -61,7 +61,7 @@ export function EdgeRadar({ score, axes }: { score: number; axes: EdgeAxis[] }) 
           <motion.i initial={{ width: 0 }} animate={{ width: `${score}%` }} transition={{ duration: 1, delay: 0.3, ease: [0.16, 1, 0.3, 1] }} style={{ background: tone }} />
         </span>
       </div>
-      <p className="sub" style={{ fontSize: 13, marginTop: 8 }}>
+      <p className="sub" style={{ fontSize: 12, marginTop: 6 }}>
         Each measure is scored 0 to 100 against a steady, profitable day trader: 60% wins, profit factor 2.5, wins 2.5× losses, 70% green days, net 3× the max drawdown, drawdown at most 10% of gross profit.
       </p>
     </div>
