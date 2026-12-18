@@ -119,5 +119,33 @@ export function sampleTrades(): Trade[] {
   }
   // Older sample trades are reviewed; the last few, and the odd one before them, are still waiting.
   out.forEach((t, i) => (t.reviewed = i < out.length - 6 && i % 9 !== 4));
+  addSampleMindset(out);
   return out;
+}
+
+const FELT_AFTER: Record<string, string> = {
+  "Moved stop": "Hesitant",
+  "Chased entry": "FOMO",
+  Oversized: "Greedy",
+  "Revenge trade": "Revenge",
+  "Traded into news": "Anxious",
+  "Early exit": "Anxious",
+};
+
+/** Feelings, confidence and plan answers for the demo, on their own random sequence so the trades stay the same. */
+function addSampleMindset(trades: Trade[]) {
+  let s = 29;
+  const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const CALM = ["Calm", "Focused", "Confident", "Patient"];
+  const OFF = ["Bored", "Tired", "Frustrated"];
+  trades.forEach((t, i) => {
+    // Leave the newest trades unjournaled, as a trader would.
+    if (i >= trades.length - 4) return;
+    const m = t.mistakes[0];
+    if (m && FELT_AFTER[m]) t.emotions = [FELT_AFTER[m]];
+    else if (r() < 0.16) t.emotions = [OFF[Math.floor(r() * OFF.length)]];
+    else t.emotions = [CALM[Math.floor(r() * CALM.length)]];
+    t.confidence = m ? 1 + Math.floor(r() * 3) : 3 + Math.floor(r() * 3);
+    t.followedPlan = !m && r() > 0.08;
+  });
 }

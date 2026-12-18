@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { deleteTrade, updateJournal } from "@/app/actions";
+import { NEGATIVE_EMOTIONS, POSITIVE_EMOTIONS } from "@/lib/trading/mindset";
 import type { Grade, Playbook, Trade } from "@/lib/trading/types";
 
 export function JournalForm({ trade, setups, mistakeOptions, playbooks, demo }: { trade: Trade; setups: string[]; mistakeOptions: string[]; playbooks: Playbook[]; demo: boolean }) {
@@ -16,6 +17,13 @@ export function JournalForm({ trade, setups, mistakeOptions, playbooks, demo }: 
   const [stop, setStop] = useState(trade.stopPrice?.toString() ?? "");
   const [risk, setRisk] = useState(trade.plannedRisk?.toString() ?? "");
   const [followed, setFollowed] = useState(trade.rulesFollowed);
+  const [emotions, setEmotions] = useState(trade.emotions ?? []);
+  const [confidence, setConfidence] = useState<number | null>(trade.confidence ?? null);
+  const [plan, setPlan] = useState<boolean | null>(trade.followedPlan ?? null);
+  const [mae, setMae] = useState(trade.maePoints?.toString() ?? "");
+  const [mfe, setMfe] = useState(trade.mfePoints?.toString() ?? "");
+  const toggleEmotion = (e: string) => setEmotions((list) => (list.includes(e) ? list.filter((x) => x !== e) : [...list, e]));
+  const num = (v: string) => (v.trim() === "" || !isFinite(Number(v)) ? null : Math.abs(Number(v)));
   const playbook = playbooks.find((p) => p.name === setup.trim());
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pending, start] = useTransition();
@@ -39,6 +47,12 @@ export function JournalForm({ trade, setups, mistakeOptions, playbooks, demo }: 
         stopPrice: stop.trim() === "" ? null : Number(stop),
         plannedRisk: risk.trim() === "" ? null : Number(risk),
         rulesFollowed: playbook ? followed.filter((x) => playbook.rules.includes(x)) : followed,
+        emotions,
+        confidence,
+        followedPlan: plan,
+        // Only when typed here, so MAE/MFE worked out from the chart meanwhile isn't wiped.
+        ...(mae !== (trade.maePoints?.toString() ?? "") ? { maePoints: num(mae) } : {}),
+        ...(mfe !== (trade.mfePoints?.toString() ?? "") ? { mfePoints: num(mfe) } : {}),
       });
       setStatus(res.error ?? "Saved.");
     });
@@ -96,6 +110,47 @@ export function JournalForm({ trade, setups, mistakeOptions, playbooks, demo }: 
         <input className="input" style={{ flex: 1 }} value={newMistake} onChange={(e) => setNewMistake(e.target.value)} placeholder="Add your own mistake" aria-label="New mistake"
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addMistake(); } }} />
         <button type="button" className="btn ghost" onClick={addMistake}>Add</button>
+      </div>
+
+      <fieldset className="mindset">
+        <legend>Mindset</legend>
+        <span className="label">How did you feel going in?</span>
+        <div>
+          {POSITIVE_EMOTIONS.map((e) => (
+            <button key={e} type="button" className="toggle calm" aria-pressed={emotions.includes(e)} onClick={() => toggleEmotion(e)}>{e}</button>
+          ))}
+          {NEGATIVE_EMOTIONS.map((e) => (
+            <button key={e} type="button" className="toggle mistake" aria-pressed={emotions.includes(e)} onClick={() => toggleEmotion(e)}>{e}</button>
+          ))}
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "0 28px" }}>
+          <div>
+            <span className="label">Confidence before entry</span>
+            <div>
+              {[1, 2, 3, 4, 5].map((c) => (
+                <button key={c} type="button" className="toggle" aria-pressed={confidence === c} aria-label={`Confidence ${c} of 5`} onClick={() => setConfidence(confidence === c ? null : c)}>{c}</button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <span className="label">Did you follow your plan?</span>
+            <div>
+              <button type="button" className="toggle calm" aria-pressed={plan === true} onClick={() => setPlan(plan === true ? null : true)}>Yes</button>
+              <button type="button" className="toggle mistake" aria-pressed={plan === false} onClick={() => setPlan(plan === false ? null : false)}>No</button>
+            </div>
+          </div>
+        </div>
+      </fieldset>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "0 14px" }}>
+        <div>
+          <label className="label" htmlFor="mae">MAE, points against you</label>
+          <input id="mae" className="input" style={{ width: "100%" }} inputMode="decimal" value={mae} onChange={(e) => setMae(e.target.value)} placeholder="Worked out from the chart" />
+        </div>
+        <div>
+          <label className="label" htmlFor="mfe">MFE, points in your favour</label>
+          <input id="mfe" className="input" style={{ width: "100%" }} inputMode="decimal" value={mfe} onChange={(e) => setMfe(e.target.value)} placeholder="Worked out from the chart" />
+        </div>
       </div>
 
       <label className="label" htmlFor="tags">Tags, separated by commas</label>

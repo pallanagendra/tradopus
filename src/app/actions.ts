@@ -77,6 +77,7 @@ const cleanList = (v: unknown, max = 60) =>
   Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === "string").map((x) => x.trim().slice(0, max)).filter(Boolean))].slice(0, 30) : [];
 const finiteOrNull = (v: unknown) => (typeof v === "number" && isFinite(v) ? v : null);
 const positiveOrNull = (v: unknown) => (typeof v === "number" && isFinite(v) && v > 0 ? v : null);
+const nonNegativeOrNull = (v: unknown) => (typeof v === "number" && isFinite(v) && v >= 0 ? v : null);
 
 export async function updateJournal(
   id: string,
@@ -89,6 +90,11 @@ export async function updateJournal(
     stopPrice?: number | null;
     plannedRisk?: number | null;
     rulesFollowed?: string[];
+    emotions?: string[];
+    confidence?: number | null;
+    followedPlan?: boolean | null;
+    maePoints?: number | null;
+    mfePoints?: number | null;
   },
 ): Promise<{ error?: string }> {
   if (isDemo) return { error: DEMO };
@@ -101,6 +107,11 @@ export async function updateJournal(
   if ("stopPrice" in patch) row.stop_price = finiteOrNull(patch.stopPrice);
   if ("plannedRisk" in patch) row.planned_risk = positiveOrNull(patch.plannedRisk);
   if ("rulesFollowed" in patch) row.rules_followed = cleanList(patch.rulesFollowed, 200);
+  if ("emotions" in patch) row.emotions = cleanList(patch.emotions).slice(0, 12);
+  if ("confidence" in patch) row.confidence = Number.isInteger(patch.confidence) && patch.confidence! >= 1 && patch.confidence! <= 5 ? patch.confidence : null;
+  if ("followedPlan" in patch) row.followed_plan = typeof patch.followedPlan === "boolean" ? patch.followedPlan : null;
+  if ("maePoints" in patch) row.mae_points = nonNegativeOrNull(patch.maePoints);
+  if ("mfePoints" in patch) row.mfe_points = nonNegativeOrNull(patch.mfePoints);
   const supabase = await createClient();
   const { error } = await supabase.from("trades").update(row).eq("id", id);
   if (error) return { error: error.message };

@@ -8,6 +8,8 @@ const ITEMS = [
   ["/journal", "Journal"],
   ["/trades", "Trades"],
   ["/reports", "Reports"],
+  ["/insights", "Insights"],
+  ["/what-if", "What-if"],
   ["/playbooks", "Playbooks"],
   ["/risk", "Risk"],
   ["/import", "Import"],
