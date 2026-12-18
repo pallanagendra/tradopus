@@ -1,8 +1,8 @@
-import { money, pnlClass } from "@/lib/format";
+import { pnlClass, val, type Unit } from "@/lib/format";
 import type { Stats } from "@/lib/trading/stats";
 
 /** Rows of name, trade count, win rate and a diverging net P&L bar. */
-export function Breakdown({ groups, empty = "Nothing to show yet." }: { groups: [string, Stats][]; empty?: string }) {
+export function Breakdown({ groups, empty = "Nothing to show yet.", unit = "usd" }: { groups: [string, Stats][]; empty?: string; unit?: Unit }) {
   if (!groups.length) return <p className="sub">{empty}</p>;
   const max = Math.max(1, ...groups.map(([, s]) => Math.abs(s.net)));
   return (
@@ -24,7 +24,7 @@ export function Breakdown({ groups, empty = "Nothing to show yet." }: { groups: 
             <span className="bar hb">
               <i style={s.net >= 0 ? { left: "50%", width: `${w}%`, background: "var(--up)" } : { right: "50%", width: `${w}%`, background: "var(--down)" }} />
             </span>
-            <span className={`n ${pnlClass(s.net)}`}>{money(s.net)}</span>
+            <span className={`n ${pnlClass(s.net)}`}>{val(s.net, unit)}</span>
           </div>
         );
       })}

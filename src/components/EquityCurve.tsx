@@ -1,10 +1,11 @@
 "use client";
 
+import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { money, shortDate } from "@/lib/format";
+import { axisTick, shortDate, val, type Unit } from "@/lib/format";
 
 /** Cumulative net P&L after each trade, drawn at the box's real pixel size. */
-export function EquityCurve({ points }: { points: { at: string; value: number }[] }) {
+export function EquityCurve({ points, unit = "usd" }: { points: { at: string; value: number }[]; unit?: Unit }) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
   useEffect(() => {
@@ -39,26 +40,26 @@ export function EquityCurve({ points }: { points: { at: string; value: number }[
     const col = last >= 0 ? "var(--up)" : "var(--down)";
     const xt = [...new Set(W < 520 ? [0, points.length - 1] : [0, Math.floor((points.length - 1) / 2), points.length - 1])];
     body = (
-      <svg role="img" aria-label={`Equity curve ending at ${money(last)}`}>
+      <svg role="img" aria-label={`Equity curve ending at ${val(last, unit)}`}>
         {ticks.map((v) => (
           <g key={v}>
             <line x1={ml} x2={W - mr} y1={Y(v)} y2={Y(v)} stroke={v === 0 ? "var(--mute)" : "var(--line)"} strokeWidth={v === 0 ? 1.5 : 1} />
             <text x={ml - 8} y={Y(v) + 4} textAnchor="end">
-              {v < 0 ? "−" : ""}${Math.abs(v).toLocaleString("en-US")}
+              {axisTick(v, unit)}
             </text>
           </g>
         ))}
-        <polygon points={`${X(0)},${Y(0)} ${line} ${X(pts.length - 1)},${Y(0)}`} fill={col} fillOpacity={0.16} />
-        <polyline points={line} fill="none" stroke={col} strokeWidth={2.2} strokeLinejoin="round" />
+        <motion.polygon points={`${X(0)},${Y(0)} ${line} ${X(pts.length - 1)},${Y(0)}`} fill={col} initial={{ fillOpacity: 0 }} animate={{ fillOpacity: 0.16 }} transition={{ duration: 0.8, delay: 0.6 }} />
+        <motion.polyline points={line} fill="none" stroke={col} strokeWidth={2.2} strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }} />
         {xt.map((i) => (
           <text key={i} x={X(i + 1)} y={H - 8} textAnchor={i === 0 ? "start" : i === points.length - 1 ? "end" : "middle"}>
             {shortDate(points[i].at)}
           </text>
         ))}
-        <circle cx={X(pts.length - 1)} cy={Y(last)} r={4} fill={col} />
+        <motion.circle cx={X(pts.length - 1)} cy={Y(last)} r={4} fill={col} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 1.1, type: "spring", stiffness: 400, damping: 18 }} style={{ transformBox: "fill-box", transformOrigin: "center" }} />
         {W >= 520 && (
           <text x={X(pts.length - 1) + 8} y={Y(last) + 5} style={{ fill: "var(--ink)", fontWeight: 600 }}>
-            {money(last)}
+            {val(last, unit)}
           </text>
         )}
       </svg>
