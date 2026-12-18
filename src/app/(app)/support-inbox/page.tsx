@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isSupportStaff } from "@/app/support-actions";
-import { canEmail } from "@/lib/support/email";
 import { createClient } from "@/lib/supabase/server";
 import { isDemo } from "@/lib/supabase/env";
 import { requireViewer } from "@/lib/data";
@@ -129,7 +128,7 @@ export default async function SupportInboxPage({ searchParams }: PageProps<"/sup
               </Link>
             ))}
           </div>
-          {current && <InboxDetail key={current.id} req={current} canSend={canEmail()} demo={isDemo} />}
+          {current && <InboxDetail key={current.id} req={current} demo={isDemo} />}
         </div>
       )}
     </>

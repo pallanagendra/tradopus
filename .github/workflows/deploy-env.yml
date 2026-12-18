@@ -36,6 +36,8 @@ jobs:
       NEXT_PUBLIC_SITE_URL: ${{ vars.SITE_URL }}
       # Production shows a coming-soon page until the production environment's LAUNCHED variable is "true".
       NEXT_PUBLIC_LAUNCHED: ${{ vars.LAUNCHED }}
+      # Optional: Web3Forms access key, so new support questions are emailed (see docs/DEPLOY.md, "Support").
+      NEXT_PUBLIC_WEB3FORMS_KEY: ${{ vars.WEB3FORMS_KEY }}
     steps:
       - uses: actions/checkout@v4
 
@@ -70,27 +72,6 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4.171.0"
           command: deploy ${{ inputs.environment == 'dev' && '--env dev' || '' }}
-
-      # Email for the help bubble's contact form and the support inbox (optional; see docs/DEPLOY.md, "Support").
-      # Secret RESEND_API_KEY, variables SUPPORT_EMAIL and SUPPORT_FROM on the GitHub environment. Skipped when none is set.
-      - name: Support email settings
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          SUPPORT_EMAIL: ${{ vars.SUPPORT_EMAIL }}
-          SUPPORT_FROM: ${{ vars.SUPPORT_FROM }}
-        run: |
-          node -e '
-            const out = {};
-            for (const k of ["RESEND_API_KEY", "SUPPORT_EMAIL", "SUPPORT_FROM"]) if (process.env[k]) out[k] = process.env[k];
-            require("fs").writeFileSync("/tmp/support-secrets.json", JSON.stringify(out));
-            console.log(Object.keys(out).length ? "Setting: " + Object.keys(out).join(", ") : "No support email settings yet; questions still reach the support inbox.");
-          '
-          if [ "$(cat /tmp/support-secrets.json)" != "{}" ]; then
-            npx wrangler secret bulk /tmp/support-secrets.json ${{ inputs.environment == 'dev' && '--env dev' || '' }}
-          fi
-          rm -f /tmp/support-secrets.json
 
       - name: Work out the public address
         id: address

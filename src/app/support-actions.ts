@@ -1,9 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { SITE_URL } from "@/lib/appEnv";
 import { triageRequest, type ChatMessage } from "@/lib/support/ai";
-import { emailSettings, sendEmail } from "@/lib/support/email";
 import { createClient } from "@/lib/supabase/server";
 import { isDemo } from "@/lib/supabase/env";
 
@@ -19,8 +17,8 @@ export interface SupportInput {
   transcript?: ChatMessage[];
 }
 
-/** Sends a question from the contact form: saved for the support inbox, sorted and drafted by the support agent, and emailed to support. */
-export async function sendSupportRequest(input: SupportInput): Promise<{ ok?: true; error?: string }> {
+/** Sends a question from the contact form: saved for the support inbox, then sorted and given a draft reply by the support agent. */
+export async function sendSupportRequest(input: SupportInput): Promise<{ ok?: true; id?: string; priority?: string; category?: string; error?: string }> {
   const name = str(input.name, 120);
   const email = str(input.email, 320).toLowerCase();
   const question = str(input.question, 5000);
@@ -32,7 +30,7 @@ export async function sendSupportRequest(input: SupportInput): Promise<{ ok?: tr
     .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
     .slice(-10)
     .map((m) => ({ role: m.role, content: m.content.slice(0, 1500) }));
-  if (isDemo) return { ok: true };
+  if (isDemo) return { ok: true, id: "demo", priority: "normal", category: "other" };
 
   const triage = await triageRequest({ name, subject, question, transcript });
   const supabase = await createClient();
@@ -53,27 +51,8 @@ export async function sendSupportRequest(input: SupportInput): Promise<{ ok?: tr
     return { error: "Couldn't send your question just now. Please try again in a minute." };
   }
 
-  const { supportEmail } = emailSettings();
-  if (supportEmail) {
-    const sent = await sendEmail({
-      to: supportEmail,
-      replyTo: email,
-      subject: `[Tradopus support · ${triage.priority} · ${triage.category}] ${subject}`,
-      text: [
-        `From: ${name ? `${name} <${email}>` : email}`,
-        ...(page ? [`Page: ${page}`] : []),
-        "",
-        question,
-        "",
-        "— Suggested reply (AI draft, check before sending) —",
-        triage.draft,
-        "",
-        `Answer it in the support inbox: ${SITE_URL}/support-inbox?id=${id}`,
-      ].join("\n"),
-    });
-    if (!sent.ok) console.error("support notice email failed", sent.error);
-  }
-  return { ok: true };
+  // The browser then emails support through Web3Forms (its free plan only accepts submissions from a browser).
+  return { ok: true, id: id as string, priority: triage.priority, category: triage.category };
 }
 
 /** Whether the signed-in user answers support questions. */
@@ -94,28 +73,7 @@ async function staffClient() {
 
 const DEMO = "This is the demo, so nothing is saved or sent.";
 
-/** Emails the reply to the person who asked, and marks the question answered. */
-export async function sendSupportReply(id: string, reply: string): Promise<{ ok?: true; error?: string }> {
-  const text = str(reply, 8000);
-  if (text.length < 2) return { error: "Write a reply first." };
-  if (isDemo) return { error: DEMO };
-  const s = await staffClient();
-  if (!s) return { error: "Only support staff can reply." };
-  const { data: req } = await s.supabase.from("support_requests").select("email, subject").eq("id", id).maybeSingle();
-  if (!req) return { error: "That question is gone." };
-  const { supportEmail } = emailSettings();
-  const sent = await sendEmail({ to: req.email, subject: `Re: ${req.subject}`, text, replyTo: supportEmail || undefined });
-  if (!sent.ok) return { error: `Not sent: ${sent.error} You can open it in your email app instead.` };
-  const { error } = await s.supabase
-    .from("support_requests")
-    .update({ reply: text, status: "answered", replied_at: new Date().toISOString(), replied_by: s.userId })
-    .eq("id", id);
-  if (error) return { error: "Sent, but couldn't mark it answered." };
-  revalidatePath("/support-inbox");
-  return { ok: true };
-}
-
-/** Records a reply sent some other way (from your own email app) and marks the question answered. */
+/** Records the reply sent from your own email app and marks the question answered. */
 export async function markSupportAnswered(id: string, reply: string): Promise<{ ok?: true; error?: string }> {
   if (isDemo) return { error: DEMO };
   const s = await staffClient();

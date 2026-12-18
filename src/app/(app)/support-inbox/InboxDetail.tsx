@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { markSupportAnswered, redraftSupportReply, sendSupportReply, setSupportStatus } from "@/app/support-actions";
+import { markSupportAnswered, redraftSupportReply, setSupportStatus } from "@/app/support-actions";
 
 export interface SupportRequest {
   id: string;
@@ -21,7 +21,7 @@ export interface SupportRequest {
 }
 
 /** One question: what they asked, their chat with the assistant, and the reply to send. */
-export function InboxDetail({ req, canSend, demo }: { req: SupportRequest; canSend: boolean; demo: boolean }) {
+export function InboxDetail({ req, demo }: { req: SupportRequest; demo: boolean }) {
   const [text, setText] = useState(req.reply ?? req.ai_draft ?? "");
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, start] = useTransition();
@@ -74,12 +74,7 @@ export function InboxDetail({ req, canSend, demo }: { req: SupportRequest; canSe
       <textarea id="reply" className="input inbox-draft" value={text} onChange={(e) => setText(e.target.value)} />
 
       <div className="inbox-actions">
-        {canSend && (
-          <button className="btn" disabled={busy || !text.trim()} onClick={() => run(() => sendSupportReply(req.id, text), `Sent to ${req.email}.`)}>
-            {busy ? "Working…" : "Send reply"}
-          </button>
-        )}
-        <a className={canSend ? "btn ghost" : "btn"} href={mailto}>Open in my email app</a>
+        <a className="btn" href={mailto}>Reply in my email app</a>
         {req.status === "open" && (
           <button className="btn ghost" disabled={busy} onClick={() => run(() => markSupportAnswered(req.id, text), "Marked answered.")}>
             Mark answered
@@ -104,9 +99,9 @@ export function InboxDetail({ req, canSend, demo }: { req: SupportRequest; canSe
           <button className="btn ghost" disabled={busy} onClick={() => run(() => setSupportStatus(req.id, "open"), "Reopened.")}>Reopen</button>
         )}
       </div>
-      {!canSend && !demo && (
+      {!demo && req.status === "open" && (
         <p className="sub" style={{ fontSize: 13, marginTop: 8 }}>
-          Sending from here needs a Resend key (free). Until then, open the reply in your email app, send it, then Mark answered.
+          Reply opens your email app with this text, addressed to {req.email}. After sending, click Mark answered to save the reply here.
         </p>
       )}
       {note && (
