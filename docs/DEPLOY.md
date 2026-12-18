@@ -27,6 +27,8 @@ Dev shows a small purple "Dev" label in the corner and tells search engines to s
   - Free projects have **no backups**. Before real or paying users arrive, upgrade Production to Pro (from $25/month). Pro never pauses and keeps daily backups for 7 days. See [Launch](#launch).
   - [Supabase pricing](https://supabase.com/pricing)
 - **Cloudflare Workers:** the Free plan gives 100,000 requests a day and Workers up to 3 MiB compressed. Tradopus is about 1.6 MiB. Workers Paid ($5/month) raises those limits when you need it.
+- **Workers AI** (help assistant and support agent): 10,000 neurons a day free per Cloudflare account. One help answer costs roughly 20 to 30 neurons, so a few hundred questions a day are free. On the Workers Free plan it stops answering past the daily allowance (the widget then offers the contact form); it never charges. [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/)
+- **Web3Forms** (support email, optional): the same free account as the nexwavesolutions.net contact form. Free plan: 250 emails a month. [Web3Forms pricing](https://web3forms.com/pricing)
 
 ## One-time setup
 
@@ -86,6 +88,18 @@ Optional: in Settings > Rules, protect `main` so changes only arrive through pul
 ### 4. First database load
 
 Go to **Actions > Database migrations > Run workflow** and run it once on `dev`, then once on `main`. On `main`, approve the run when GitHub asks. This creates the tables in each project. After that, the workflow runs by itself whenever a migration changes.
+
+## Support (help bubble and support inbox)
+
+Every page has a help bubble at the bottom right. Its AI assistant answers questions about Tradopus from the help text in `src/lib/support/knowledge.ts` (keep that file in step when a feature changes). When it can't help, the user sends the contact form. Each question is saved in the `support_requests` table, sorted and given a draft reply by the support agent, emailed to you, and shown in **Support inbox** (`/support-inbox`) to support staff only.
+
+1. **Make yourself support staff** (once per Supabase project, in the SQL editor):
+   `insert into public.support_staff (user_id) select id from auth.users where email = 'you@example.com';`
+   A **Support inbox** link then shows in the app header.
+2. **Email new questions to you (optional, free).** Tradopus uses Web3Forms, like the nexwavesolutions.net contact form, and can reuse the same access key: copy `PUBLIC_WEB3FORMS_KEY` from the nexwave-website Cloudflare Pages project (Settings > Variables), or make a new key at [web3forms.com](https://web3forms.com) for another inbox. Add it as the variable `WEB3FORMS_KEY` on each GitHub environment (`dev`, `production`) and redeploy. Emails arrive with the user's address as Reply-To. Without the key, questions still land in the inbox.
+3. **Replying.** In the inbox, **Reply in my email app** opens your email app with the AI draft addressed to the user. After sending, click **Mark answered**. (Web3Forms can't send to users, so replies come from your own mailbox.)
+
+Locally, `next dev` doesn't reach Workers AI (it needs a Cloudflare login), so the assistant answers with the best matching help section. Run with `REMOTE_BINDINGS=1` after `npx wrangler login` to use the real model.
 
 ## Day to day
 

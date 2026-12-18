@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { Inter, Sora } from "next/font/google";
 import { EnvBadge } from "@/components/EnvBadge";
-import { isProduction, SITE_URL } from "@/lib/appEnv";
+import { SupportWidget } from "@/components/support/SupportWidget";
+import { isOffline, isProduction, SITE_URL } from "@/lib/appEnv";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         {children}
         <EnvBadge />
+        {!isOffline && <SupportWidget />}
       </body>
     </html>
   );
