@@ -547,3 +547,25 @@ a.cell:hover { outline: 0; transform: translateY(-2px); box-shadow: 0 6px 16px -
 .toggle.calm[aria-pressed="true"] { background: var(--up); color: #fff; }
 .mindset { border: 1px solid var(--line); border-radius: 12px; padding: 4px 14px 12px; margin: 18px 0 4px; }
 .mindset legend { font-weight: 600; padding: 0 6px; }
+
+/* broker sync */
+.sync { margin-bottom: 36px; }
+.sync-head { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: flex-start; }
+.sync-list { display: grid; gap: 10px; margin-top: 14px; }
+.sync-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; border: 1px solid var(--line); border-left: 4px solid var(--mute); border-radius: 12px; padding: 12px 14px; background: var(--panel); }
+.sync-row.good { border-left-color: var(--up); }
+.sync-row.bad { border-left-color: var(--down); }
+.sync-row.off { opacity: 0.7; }
+.sync-main { flex: 1 1 320px; }
+.sync-title { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sync-title .chip { margin: 0; }
+.sync-dot { font-size: 13px; color: var(--mute); }
+.sync-row.good .sync-dot { color: var(--upink); }
+.sync-row.bad .sync-dot { color: var(--downink); }
+.sync-msg { font-size: 14px; margin-top: 4px; }
+.sync-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.sync-form { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 16px; margin-top: 14px; background: var(--panel); }
+.sync-form h3 { font-size: 17px; margin: 0 0 10px; }
+.sync-steps { list-style: decimal; margin: 8px 0 4px; padding-left: 22px; color: var(--mute); font-size: 14px; display: grid; gap: 6px; max-width: 80ch; }
+.sync-steps b { color: var(--ink); font-weight: 600; }
+.sync-steps a { color: var(--brand); }

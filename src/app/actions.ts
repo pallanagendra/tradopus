@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { saveTrades } from "@/lib/saveTrades";
 import { createClient } from "@/lib/supabase/server";
 import { isDemo } from "@/lib/supabase/env";
 import type { Grade, ImportedTrade, RiskRules } from "@/lib/trading/types";
@@ -11,29 +12,6 @@ export type ActionState = { error?: string; message?: string } | undefined;
 const DEMO = "This is the demo. Connect a Supabase project to save changes (see the README).";
 
 const MAX_IMPORT = 5000;
-
-function cleanTrade(t: ImportedTrade) {
-  const num = (v: unknown) => (typeof v === "number" && isFinite(v) ? v : null);
-  const time = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(v) ? v : null);
-  const qty = num(t.qty);
-  const pnl = num(t.pnl);
-  const opened = time(t.openedAt);
-  const closed = time(t.closedAt);
-  if (!t.symbol || typeof t.symbol !== "string" || !qty || qty <= 0 || pnl == null || !opened || !closed) return null;
-  if (t.side !== "long" && t.side !== "short") return null;
-  return {
-    symbol: t.symbol.slice(0, 40),
-    side: t.side,
-    qty,
-    entry_price: num(t.entryPrice),
-    exit_price: num(t.exitPrice),
-    opened_at: opened,
-    closed_at: closed,
-    fees: num(t.fees) ?? 0,
-    pnl,
-    import_key: String(t.importKey ?? "").slice(0, 500) || null,
-  };
-}
 
 export async function importTrades(input: {
   accountName: string;
@@ -47,29 +25,10 @@ export async function importTrades(input: {
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims) return { error: "Please sign in again." };
 
-  const name = input.accountName.trim().slice(0, 80) || "Main";
-  const { data: acct, error: aErr } = await supabase
-    .from("accounts")
-    .upsert({ name, broker: input.broker.slice(0, 80) || null }, { onConflict: "user_id,name" })
-    .select("id")
-    .single();
-  if (aErr) return { error: aErr.message };
-
-  const rows = input.trades.map(cleanTrade);
-  const valid = rows.filter((r): r is NonNullable<typeof r> => r != null);
-  const invalid = rows.length - valid.length;
-  let added = 0;
-  for (let i = 0; i < valid.length; i += 500) {
-    const chunk = valid.slice(i, i + 500).map((r) => ({ ...r, account_id: acct.id, source: input.broker.slice(0, 80) || null }));
-    const { data, error } = await supabase
-      .from("trades")
-      .upsert(chunk, { onConflict: "user_id,import_key", ignoreDuplicates: true })
-      .select("id");
-    if (error) return { error: error.message, added };
-    added += data?.length ?? 0;
-  }
+  const res = await saveTrades(supabase, input.accountName, input.broker, input.trades);
+  if (res.error) return { error: res.error, added: res.added };
   revalidatePath("/", "layout");
-  return { added, duplicates: valid.length - added, invalid };
+  return { added: res.added, duplicates: res.duplicates, invalid: res.invalid };
 }
 
 const GRADES = new Set(["A", "B", "C", "D"]);
