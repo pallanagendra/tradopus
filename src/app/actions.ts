@@ -148,6 +148,12 @@ export async function saveDayNote(day: string, notes: string): Promise<{ error?:
 }
 
 const MAX_BULK = 1000;
+/**
+ * Ids per request. Each id is 37 characters of the URL, so a few hundred keep it well under the server's limit,
+ * and the Worker plan caps how many requests one action may make (50 on the free plan).
+ */
+const ID_CHUNK = 200;
+const chunks = <T,>(list: T[], size = ID_CHUNK) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, i * size + size));
 const cleanIds = (ids: unknown) =>
   Array.isArray(ids) ? [...new Set(ids.filter((x): x is string => typeof x === "string" && x.length > 0 && x.length <= 64))].slice(0, MAX_BULK) : [];
 
@@ -157,11 +163,11 @@ export async function setReviewed(ids: string[], reviewed: boolean): Promise<{ e
   const list = cleanIds(ids);
   if (!list.length) return { error: "Pick at least one trade." };
   const supabase = await createClient();
-  const { error } = await supabase
-    .from("trades")
-    .update({ reviewed_at: reviewed ? new Date().toISOString() : null })
-    .in("id", list);
-  if (error) return { error: error.message };
+  const at = reviewed ? new Date().toISOString() : null;
+  for (const ids of chunks(list)) {
+    const { error } = await supabase.from("trades").update({ reviewed_at: at }).in("id", ids);
+    if (error) return { error: error.message };
+  }
   revalidatePath("/", "layout");
   return {};
 }
@@ -173,22 +179,37 @@ export async function bulkEditTrades(ids: string[], patch: { setup?: string | nu
   if (!list.length) return { error: "Pick at least one trade." };
   const supabase = await createClient();
   if ("setup" in patch) {
-    const { error } = await supabase
-      .from("trades")
-      .update({ setup: patch.setup?.trim().slice(0, 80) || null })
-      .in("id", list);
-    if (error) return { error: error.message };
+    for (const ids of chunks(list)) {
+      const { error } = await supabase
+        .from("trades")
+        .update({ setup: patch.setup?.trim().slice(0, 80) || null })
+        .in("id", ids);
+      if (error) return { error: error.message };
+    }
   }
   const add = (patch.addMistake ?? patch.addTag)?.trim().slice(0, 60);
   if (add) {
     const col = patch.addMistake ? "mistakes" : "tags";
-    const { data, error } = await supabase.from("trades").select(`id, ${col}`).in("id", list);
-    if (error) return { error: error.message };
-    for (const row of (data ?? []) as unknown as Record<string, string[] | null | string>[]) {
-      const cur = (row[col] as string[] | null) ?? [];
-      if (cur.includes(add) || cur.length >= 30) continue;
-      const { error: e } = await supabase.from("trades").update({ [col]: [...cur, add] }).eq("id", row.id as string);
-      if (e) return { error: e.message };
+    // Trades that already share the same list get one update together: one request per distinct list, not per trade.
+    const groups = new Map<string, { next: string[]; ids: string[] }>();
+    for (const ids of chunks(list)) {
+      const { data, error } = await supabase.from("trades").select(`id, ${col}`).in("id", ids);
+      if (error) return { error: error.message };
+      for (const row of (data ?? []) as unknown as Record<string, string[] | null | string>[]) {
+        const cur = (row[col] as string[] | null) ?? [];
+        if (cur.includes(add) || cur.length >= 30) continue;
+        const key = JSON.stringify(cur);
+        if (!groups.has(key)) groups.set(key, { next: [...cur, add], ids: [] });
+        groups.get(key)!.ids.push(row.id as string);
+      }
+    }
+    const requests = [...groups.values()].reduce((n, g) => n + Math.ceil(g.ids.length / ID_CHUNK), 0);
+    if (requests > 40) return { error: `These trades have too many different ${col} lists to change at once. Pick fewer trades and try again.` };
+    for (const g of groups.values()) {
+      for (const ids of chunks(g.ids)) {
+        const { error: e } = await supabase.from("trades").update({ [col]: g.next }).in("id", ids);
+        if (e) return { error: e.message };
+      }
     }
   }
   revalidatePath("/", "layout");
@@ -201,8 +222,10 @@ export async function deleteTrades(ids: string[]): Promise<{ error?: string }> {
   const list = cleanIds(ids);
   if (!list.length) return { error: "Pick at least one trade." };
   const supabase = await createClient();
-  const { error } = await supabase.from("trades").delete().in("id", list);
-  if (error) return { error: error.message };
+  for (const ids of chunks(list)) {
+    const { error } = await supabase.from("trades").delete().in("id", ids);
+    if (error) return { error: error.message };
+  }
   revalidatePath("/", "layout");
   return {};
 }

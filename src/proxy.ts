@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isOffline } from "@/lib/appEnv";
 import { isDemo, SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 
-const APP_PATHS = ["/dashboard", "/trades", "/reports", "/import", "/playbooks", "/risk", "/settings", "/welcome", "/reset-password", "/support-inbox"];
+const APP_PATHS = ["/dashboard", "/journal", "/trades", "/reports", "/insights", "/what-if", "/import", "/playbooks", "/risk", "/settings", "/welcome", "/reset-password", "/support-inbox"];
 
 /** Refreshes the Supabase session cookie on each request and sends signed-out visitors of app pages to sign in. */
 export async function proxy(request: NextRequest) {

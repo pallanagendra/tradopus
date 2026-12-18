@@ -59,7 +59,7 @@ export function DayCard({ d, note, open: openAtStart, index }: { d: JournalDay; 
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 13h2.5L12.8 5.7a1.4 1.4 0 0 0 0-2L12.3 3.2a1.4 1.4 0 0 0-2 0L3 10.5V13Z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /></svg>
             {saved ? "Edit note" : "Add note"}
           </button>
-          <Link className="btn ghost sm" href={`/trades?day=${d.day}`}>Trades</Link>
+          <Link className="btn ghost sm" href={`/trades?day=${d.day}`} prefetch={false}>Trades</Link>
         </span>
       </header>
 

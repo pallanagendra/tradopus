@@ -43,7 +43,7 @@ function StreakPill({ label, s }: { label: string; s: Streak }) {
     <div className="streak">
       <span className={`sb ${s.kind ?? "flat"}`}>{s.length}</span>
       <span>
-        {label}
+        {s.length === 1 ? label.replace(/s$/, "") : label}
         <br />
         <span className="s">{s.kind === "win" ? "winning" : s.kind === "loss" ? "losing" : "flat"}</span>
       </span>

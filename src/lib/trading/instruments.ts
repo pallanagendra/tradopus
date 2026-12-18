@@ -21,11 +21,11 @@ const CONTRACT_CODE = /^[FGHJKMNQUVXZ]\d{1,4}$/;
 
 /**
  * Futures root for a symbol as platforms write it: "MESZ6", "MESZ26", "/MESZ26", "MES 12-26",
- * "MES DEC26", "F.US.MESZ26". Returns the symbol itself (upper-cased) when it is not a known future.
+ * "MES DEC26", "F.US.MESZ26", "@MESZ26" (TradeStation). Returns the symbol itself (upper-cased) when it is not a known future.
  */
 export function rootSymbol(raw: string): string {
   let s = String(raw ?? "").trim().toUpperCase();
-  s = s.replace(/^\//, "").replace(/^F\.US\./, "");
+  s = s.replace(/^[/@]/, "").replace(/^F\.US\./, "");
   const first = s.split(/[\s:]+/)[0] ?? s;
   if (POINT_VALUE[first] != null) return first;
   for (const r of ROOTS) {
