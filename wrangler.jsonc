@@ -12,10 +12,13 @@
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "tradopus" }],
   "observability": { "enabled": true },
+  // Workers AI for the help assistant and support agent (free daily allowance; see src/lib/support/ai.ts).
+  "ai": { "binding": "AI" },
   "env": {
     "dev": {
       "name": "tradopus-dev",
-      "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "tradopus-dev" }]
+      "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "tradopus-dev" }],
+      "ai": { "binding": "AI" }
     }
   }
 }
