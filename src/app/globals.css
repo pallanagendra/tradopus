@@ -598,3 +598,9 @@ a.cell:hover { outline: 0; transform: translateY(-2px); box-shadow: 0 6px 16px -
 .input, .select { font-size: 14px; padding: 6px 9px; }
 @media (max-width: 640px) { .input, .select { font-size: 16px; } }
 .handle { width: 24px; height: 24px; font-size: 14px; top: -12px; }
+
+/* Buy me a coffee (early access support link) */
+.coffee { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 12px; border-radius: 999px; font-size: 14px; font-weight: 500; text-decoration: none; color: var(--ink); background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); white-space: nowrap; }
+.coffee:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); }
+.coffee:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 640px) { .coffee.compact .coffee-label { display: none; } .coffee.compact { padding: 4px 9px; } }

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { signOut } from "@/app/auth-actions";
 import { AppNav } from "@/components/AppNav";
 import { AutoSync } from "@/components/AutoSync";
+import { CoffeeLink } from "@/components/CoffeeLink";
 import { Logo } from "@/components/Logo";
 import { getProfile, requireViewer } from "@/lib/data";
 import { isSupportStaff } from "@/app/support-actions";
@@ -28,6 +29,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             <AppNav />
           </Suspense>
           <div style={{ display: "flex", gap: 10, alignItems: "center", fontSize: 14 }}>
+            <CoffeeLink compact />
             {staff && <Link href="/support-inbox" className="sub" style={{ fontSize: 14 }}>Support inbox</Link>}
             <Link href="/settings" className="sub" style={{ fontSize: 14 }} title={viewer.email ?? undefined}>{profile.displayName || viewer.email || "Settings"}</Link>
             {!viewer.demo && (

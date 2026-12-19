@@ -101,6 +101,10 @@ Every page has a help bubble at the bottom right. Its AI assistant answers quest
 
 Locally, `next dev` doesn't reach Workers AI (it needs a Cloudflare login), so the assistant answers with the best matching help section. Run with `REMOTE_BINDINGS=1` after `npx wrangler login` to use the real model.
 
+## Buy me a coffee
+
+Tradopus is free during early access. Settings shows a **Plan: Free** panel saying so, and the app header and Settings show a **Buy me a coffee** button linking to https://buymeacoffee.com/NexWave (set in `src/lib/coffee.ts`). To point it elsewhere, add the variable `COFFEE_URL` on a GitHub environment and redeploy; set it to `off` to hide the button, for example once paid plans start.
+
 ## Day to day
 
 1. Branch from `dev`, open a pull request into `dev`, and merge it when CI is green. dev.tradopus.com updates in a few minutes.

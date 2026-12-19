@@ -18,6 +18,10 @@ interface Msg {
 
 type View = "chat" | "contact" | "sent";
 
+/** While Tradopus is free (early access), the person-to-person option is framed as feedback rather than "contact us". */
+const KINDS = ["Idea", "Bug", "Question", "Praise"] as const;
+type Kind = (typeof KINDS)[number];
+
 const STARTERS = [
   "How do I import my trades?",
   "Can my broker sync automatically?",
@@ -30,7 +34,7 @@ const GREETING: Msg = {
   content: "Hi! I'm the Tradopus assistant. Ask me anything about the app: importing trades, the dashboard, journaling, risk rules and more.",
 };
 
-/** The help bubble at the bottom right: an AI assistant for questions about Tradopus, and a contact form when it can't help. */
+/** The help bubble at the bottom right: an AI assistant for questions about Tradopus, and a feedback form for reaching a person. */
 export function SupportWidget() {
   const path = usePathname();
   const reduce = useReducedMotion();
@@ -41,6 +45,7 @@ export function SupportWidget() {
   const [thinking, setThinking] = useState(false);
   const [who, setWho] = useState<{ name: string; email: string } | null>(null);
   const [form, setForm] = useState({ name: "", email: "", subject: "", question: "" });
+  const [kind, setKind] = useState<Kind>("Idea");
   const [formError, setFormError] = useState("");
   const [sending, startSending] = useTransition();
   const listRef = useRef<HTMLDivElement>(null);
@@ -96,7 +101,7 @@ export function SupportWidget() {
       const data = (await res.json()) as { answer?: string; handoff?: boolean; sources?: Msg["sources"] };
       setMsgs((m) => [...m, { role: "assistant", content: data.answer || "Sorry, I couldn't answer that.", handoff: data.handoff, sources: data.sources }]);
     } catch {
-      setMsgs((m) => [...m, { role: "assistant", content: "I couldn't reach the help service. Send your question with the contact form instead.", handoff: true }]);
+      setMsgs((m) => [...m, { role: "assistant", content: "I couldn't reach the help service. Send it as feedback instead and we'll reply by email.", handoff: true }]);
     } finally {
       setThinking(false);
     }
@@ -104,6 +109,7 @@ export function SupportWidget() {
 
   function toContact() {
     const lastQ = [...msgs].reverse().find((m) => m.role === "user")?.content ?? "";
+    if (lastQ) setKind("Question");
     setForm((f) => ({
       ...f,
       subject: f.subject || lastQ.slice(0, 80),
@@ -117,8 +123,10 @@ export function SupportWidget() {
     e.preventDefault();
     setFormError("");
     startSending(async () => {
+      const subject = `[${kind}] ${form.subject || form.question.slice(0, 80)}`.slice(0, 200);
       const res = await sendSupportRequest({
         ...form,
+        subject,
         page: path,
         transcript: msgs.filter((m) => m !== GREETING).map(({ role, content }) => ({ role, content })),
       });
@@ -128,7 +136,7 @@ export function SupportWidget() {
       }
       // Saved. Email support too; the question is in the support inbox even if this fails.
       if (res.id && res.id !== "demo") {
-        await emailSupport({ id: res.id, name: form.name, email: form.email, subject: form.subject || form.question.slice(0, 80), question: form.question, page: path, priority: res.priority, category: res.category });
+        await emailSupport({ id: res.id, name: form.name, email: form.email, subject, question: form.question, page: path, priority: res.priority, category: res.category });
       }
       setView("sent");
     });
@@ -159,7 +167,7 @@ export function SupportWidget() {
               <span className="sup-avatar"><OctoMark size={22} color="#fff" eyes="var(--brand-solid)" /></span>
               <div style={{ flex: 1 }}>
                 <div className="sup-title">Tradopus help</div>
-                <div className="sup-status">{view === "chat" ? "AI assistant · answers right away" : "Support team · replies by email"}</div>
+                <div className="sup-status">{view === "chat" ? "AI assistant · answers right away" : "Feedback · we read every message"}</div>
               </div>
               {view !== "chat" && (
                 <button type="button" className="sup-x" onClick={() => setView("chat")} aria-label="Back to the assistant">
@@ -185,7 +193,7 @@ export function SupportWidget() {
                         </div>
                       )}
                       {m.handoff && (
-                        <button type="button" className="btn sm sup-handoff" onClick={toContact}>Contact support</button>
+                        <button type="button" className="btn sm sup-handoff" onClick={toContact}>Send as feedback</button>
                       )}
                     </div>
                   ))}
@@ -224,15 +232,20 @@ export function SupportWidget() {
                   </button>
                 </form>
                 <div className="sup-foot">
-                  {asked ? "Didn't find what you need?" : "Prefer a person?"}{" "}
-                  <button type="button" className="sup-link" onClick={toContact}>Contact us</button>
+                  {asked ? "Didn't find what you need?" : "Tradopus is free while we build it."}{" "}
+                  <button type="button" className="sup-link" onClick={toContact}>Send feedback</button>
                 </div>
               </>
             )}
 
             {view === "contact" && (
               <form className="sup-form" onSubmit={submit}>
-                <p className="sup-lead">Send us your question and we&apos;ll reply by email.</p>
+                <p className="sup-lead">Tradopus is free during early access, and your feedback shapes what comes next. Tell us what works, what&apos;s broken or what you&apos;d like. We reply by email.</p>
+                <div className="sup-kinds" role="group" aria-label="Type of feedback">
+                  {KINDS.map((k) => (
+                    <button key={k} type="button" className="sup-chip" aria-pressed={kind === k} onClick={() => setKind(k)}>{k}</button>
+                  ))}
+                </div>
                 <div className="sup-row">
                   <label>
                     <span>Name</span>
@@ -245,14 +258,14 @@ export function SupportWidget() {
                 </div>
                 <label>
                   <span>Subject</span>
-                  <input className="input" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} maxLength={200} placeholder="What is it about?" />
+                  <input className="input" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} maxLength={200} placeholder="In a few words" />
                 </label>
                 <label>
-                  <span>Your question</span>
-                  <textarea className="input" required rows={5} value={form.question} onChange={(e) => setForm({ ...form, question: e.target.value })} maxLength={5000} placeholder="The more detail, the faster we can help. For an import problem, name your platform and the export you used." />
+                  <span>Your feedback</span>
+                  <textarea className="input" required rows={5} value={form.question} onChange={(e) => setForm({ ...form, question: e.target.value })} maxLength={5000} placeholder="The more detail the better. For an import problem, name your platform and the export you used." />
                 </label>
                 {formError && <p className="sup-error" role="alert">{formError}</p>}
-                <button className="btn" type="submit" disabled={sending}>{sending ? "Sending…" : "Send to support"}</button>
+                <button className="btn" type="submit" disabled={sending}>{sending ? "Sending…" : "Send feedback"}</button>
                 {asked && <p className="sup-note">Your chat with the assistant is included so you don&apos;t have to repeat yourself.</p>}
               </form>
             )}
@@ -262,8 +275,8 @@ export function SupportWidget() {
                 <div className="sup-check" aria-hidden="true">
                   <svg width="28" height="28" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 </div>
-                <h3>Thanks, we&apos;ve got it</h3>
-                <p>We&apos;ll reply to <strong>{form.email}</strong>. Keep an eye on your inbox, and your spam folder just in case.</p>
+                <h3>Thanks for the feedback</h3>
+                <p>We read every message and reply to <strong>{form.email}</strong> when there&apos;s something to answer. Keep an eye on your spam folder just in case.</p>
                 <button type="button" className="btn ghost" onClick={restart}>Ask something else</button>
               </div>
             )}

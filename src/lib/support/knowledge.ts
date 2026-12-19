@@ -99,7 +99,7 @@ export const HELP: HelpSection[] = [
     title: "Account, sign-in and settings",
     href: "/settings",
     keywords: ["login", "sign", "signin", "password", "reset", "forgot", "google", "magic", "link", "email", "verify", "confirm", "settings", "profile", "name", "timezone", "delete account", "sessions", "sign out"],
-    body: "Sign in with email and password, Google, or a magic link sent by email. Forgot your password: use Forgot password on the sign-in page. Settings holds your profile (name, experience, markets, platforms, time zone), your email address (changing it sends a confirmation link), a password (handy if you signed up with Google or a link), and sessions: sign out on this device or everywhere. If a confirmation email doesn't arrive, check spam and wait a few minutes before asking for another. To delete your account, contact support.",
+    body: "Sign in with email and password, Google, or a magic link sent by email. Forgot your password: use Forgot password on the sign-in page. Settings holds your profile (name, experience, markets, platforms, time zone), your email address (changing it sends a confirmation link), a password (handy if you signed up with Google or a link), and sessions: sign out on this device or everywhere. If a confirmation email doesn't arrive, check spam and wait a few minutes before asking for another. To delete your account, send it through Feedback in the help bubble.",
   },
   {
     id: "accounts",
@@ -110,8 +110,8 @@ export const HELP: HelpSection[] = [
   {
     id: "privacy",
     title: "Data, privacy and cost",
-    keywords: ["privacy", "data", "secure", "security", "safe", "price", "pricing", "cost", "free", "paid", "subscription", "plan", "billing", "export", "mobile", "phone", "app"],
-    body: "Your trades are private to your account and protected by row level security; broker keys are stored encrypted. Tradopus works in the browser on desktop and phone. For pricing, billing, data export or deleting your data, contact support.",
+    keywords: ["privacy", "data", "secure", "security", "safe", "price", "pricing", "cost", "free", "paid", "subscription", "plan", "billing", "coffee", "donate", "donation", "support", "tip", "export", "mobile", "phone", "app"],
+    body: "Your trades are private to your account and protected by row level security; broker keys are stored encrypted. Tradopus works in the browser on desktop and phone. Tradopus is free to use during early access, as an introductory offer; paid plans come later and users hear about them first. If it helps you, you can support it with the optional Buy me a coffee button in the header or on Settings. For billing, data export or deleting your data, use Send feedback in the help bubble. Feedback (ideas, bugs, questions, praise) goes to the team, who reply by email.",
   },
 ];
 
