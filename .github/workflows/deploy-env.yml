@@ -38,7 +38,7 @@ jobs:
       NEXT_PUBLIC_LAUNCHED: ${{ vars.LAUNCHED }}
       # Optional: Web3Forms access key, so new support questions are emailed (see docs/DEPLOY.md, "Support").
       NEXT_PUBLIC_WEB3FORMS_KEY: ${{ vars.WEB3FORMS_KEY }}
-      # Optional: "Buy me a coffee" link shown in the header and Settings while Tradopus is free (see docs/DEPLOY.md).
+      # Optional: overrides the "Buy me a coffee" link (default buymeacoffee.com/nexwave); "off" hides it. See docs/DEPLOY.md.
       NEXT_PUBLIC_COFFEE_URL: ${{ vars.COFFEE_URL }}
     steps:
       - uses: actions/checkout@v4

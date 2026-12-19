@@ -1,8 +1,16 @@
 /**
  * "Buy me a coffee" link, shown while Tradopus is free during early access.
- * The deploy workflow fills NEXT_PUBLIC_COFFEE_URL from the GitHub environment variable COFFEE_URL
- * (for example https://buymeacoffee.com/yourname or a Ko-fi / Stripe Payment Link). Only https links are used;
- * without one the coffee button stays hidden and the "free during early access" note still shows.
+ * Defaults to Tradopus's Buy Me a Coffee page. The GitHub environment variable COFFEE_URL (NEXT_PUBLIC_COFFEE_URL
+ * at build) can point it elsewhere, with or without https://, or set it to "off" to hide the button.
  */
-const raw = (process.env.NEXT_PUBLIC_COFFEE_URL ?? "").trim();
-export const COFFEE_URL = /^https:\/\/[^\s"'<>]+$/i.test(raw) ? raw : "";
+const DEFAULT_COFFEE_URL = "https://buymeacoffee.com/nexwave";
+
+function normalize(value: string): string {
+  const v = value.trim();
+  if (!v) return DEFAULT_COFFEE_URL;
+  if (/^(off|none|false)$/i.test(v)) return "";
+  const url = /^https?:\/\//i.test(v) ? v.replace(/^http:/i, "https:") : `https://${v}`;
+  return /^https:\/\/[^\s"'<>/]+\.[^\s"'<>]+$/i.test(url) ? url : DEFAULT_COFFEE_URL;
+}
+
+export const COFFEE_URL = normalize(process.env.NEXT_PUBLIC_COFFEE_URL ?? "");
