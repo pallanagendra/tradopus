@@ -103,7 +103,7 @@ Locally, `next dev` doesn't reach Workers AI (it needs a Cloudflare login), so t
 
 ## Buy me a coffee
 
-Tradopus is free during early access. Settings shows a **Plan: Free** panel saying so, and the app header and Settings show a **Buy me a coffee** button linking to https://buymeacoffee.com/nexwave (set in `src/lib/coffee.ts`). To point it elsewhere, add the variable `COFFEE_URL` on a GitHub environment and redeploy; set it to `off` to hide the button, for example once paid plans start.
+Tradopus is free during early access. Settings shows a **Plan: Free** panel saying so, and the app header and Settings show a **Buy me a coffee** button linking to https://buymeacoffee.com/NexWave (set in `src/lib/coffee.ts`). To point it elsewhere, add the variable `COFFEE_URL` on a GitHub environment and redeploy; set it to `off` to hide the button, for example once paid plans start.
 
 ## Day to day
 

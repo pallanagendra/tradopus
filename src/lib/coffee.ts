@@ -3,7 +3,7 @@
  * Defaults to Tradopus's Buy Me a Coffee page. The GitHub environment variable COFFEE_URL (NEXT_PUBLIC_COFFEE_URL
  * at build) can point it elsewhere, with or without https://, or set it to "off" to hide the button.
  */
-const DEFAULT_COFFEE_URL = "https://buymeacoffee.com/nexwave";
+const DEFAULT_COFFEE_URL = "https://buymeacoffee.com/NexWave";
 
 function normalize(value: string): string {
   const v = value.trim();
