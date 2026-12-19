@@ -110,8 +110,8 @@ export const HELP: HelpSection[] = [
   {
     id: "privacy",
     title: "Data, privacy and cost",
-    keywords: ["privacy", "data", "secure", "security", "safe", "price", "pricing", "cost", "free", "paid", "subscription", "plan", "billing", "export", "mobile", "phone", "app"],
-    body: "Your trades are private to your account and protected by row level security; broker keys are stored encrypted. Tradopus works in the browser on desktop and phone. For pricing, billing, data export or deleting your data, contact support.",
+    keywords: ["privacy", "data", "secure", "security", "safe", "price", "pricing", "cost", "free", "paid", "subscription", "plan", "billing", "coffee", "donate", "donation", "support", "tip", "export", "mobile", "phone", "app"],
+    body: "Your trades are private to your account and protected by row level security; broker keys are stored encrypted. Tradopus works in the browser on desktop and phone. Tradopus is free to use during early access, as an introductory offer; paid plans come later and users hear about them first. If it helps you, you can support it with the optional Buy me a coffee button in the header or on Settings. For billing, data export or deleting your data, contact support.",
   },
 ];
 

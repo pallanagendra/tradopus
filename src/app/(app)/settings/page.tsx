@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { signOut } from "@/app/auth-actions";
 import { NewPasswordForm } from "@/app/reset-password/NewPasswordForm";
+import { EarlyAccessPanel } from "@/components/CoffeeLink";
 import { getProfile, requireViewer } from "@/lib/data";
 import { EmailForm, ProfileForm } from "./SettingsForms";
 
@@ -12,7 +13,7 @@ export default async function SettingsPage() {
   return (
     <>
       <h1>Settings</h1>
-      <p className="sub">Your profile, sign-in details and sessions.</p>
+      <p className="sub">Your profile, sign-in details, sessions and plan.</p>
       <div className="grid2b" style={{ maxWidth: 980 }}>
         <section className="panel">
           <h2>Profile</h2>
@@ -38,6 +39,7 @@ export default async function SettingsPage() {
             </form>
           </div>
         </section>
+        <EarlyAccessPanel />
       </div>
     </>
   );

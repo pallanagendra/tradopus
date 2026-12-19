@@ -101,6 +101,10 @@ Every page has a help bubble at the bottom right. Its AI assistant answers quest
 
 Locally, `next dev` doesn't reach Workers AI (it needs a Cloudflare login), so the assistant answers with the best matching help section. Run with `REMOTE_BINDINGS=1` after `npx wrangler login` to use the real model.
 
+## Buy me a coffee (optional)
+
+Tradopus is free during early access. Settings shows a **Plan: Free** panel saying so. To also show a **Buy me a coffee** button (in the app header and on Settings), make a free page at [buymeacoffee.com](https://buymeacoffee.com) (or Ko-fi, or a Stripe Payment Link), then add its https address as the variable `COFFEE_URL` on each GitHub environment (`dev`, `production`) and redeploy. Without the variable the button stays hidden. Remove the variable when paid plans start.
+
 ## Day to day
 
 1. Branch from `dev`, open a pull request into `dev`, and merge it when CI is green. dev.tradopus.com updates in a few minutes.
