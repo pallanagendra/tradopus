@@ -83,3 +83,6 @@
 .inbox-draft { width: 100%; min-height: 220px; resize: vertical; }
 .inbox-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .inbox-ai { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--brand); }
+
+.sup-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.sup-kinds .sup-chip[aria-pressed="true"] { color: #fff; background: var(--brand-solid); border-color: var(--brand-solid); }

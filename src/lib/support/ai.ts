@@ -79,7 +79,7 @@ export async function answerQuestion(history: ChatMessage[], page: string): Prom
     "using ONLY the help text below. Be brief and practical: two to five short sentences or a short numbered list of steps.",
     "Name pages as they appear in the app (for example Import, Trades, Settings). Plain text only, no markdown headings or tables.",
     "Never invent features, prices, settings or dates that the help text doesn't state. Do not give trading or financial advice.",
-    `If the help text doesn't answer the question, or the user reports a bug, asks about billing, wants their account or data changed, or asks for a person, reply with exactly "${HANDOFF}" followed by one sentence saying the support team can help through the contact form.`,
+    `If the help text doesn't answer the question, or the user reports a bug, asks about billing, wants their account or data changed, or asks for a person, reply with exactly "${HANDOFF}" followed by one sentence saying they can send it through the feedback form and the team will reply by email.`,
     `The user is on the page ${page || "unknown"}.`,
     "",
     "Help text:",
@@ -89,7 +89,7 @@ export async function answerQuestion(history: ChatMessage[], page: string): Prom
   const text = await complete(system, history.slice(-8), 400);
   if (text === null) return fallbackAnswer(last, sections, sources);
   const handoff = text.toLowerCase().includes(HANDOFF);
-  const answer = text.replace(/\[handoff\]/gi, "").trim() || "I couldn't find that in the help. Our support team can help: send your question with the contact form.";
+  const answer = text.replace(/\[handoff\]/gi, "").trim() || "I couldn't find that in the help. Send it through the feedback form and the team will reply by email.";
   return { answer, handoff, sources: handoff ? [] : sources, ai: true };
 }
 
@@ -97,7 +97,7 @@ function fallbackAnswer(question: string, sections: HelpSection[], sources: Help
   const best = sections[0];
   if (!question.trim() || !best || best.id === "about") {
     return {
-      answer: "I couldn't find that in the help. Send your question with the contact form and the support team will reply by email.",
+      answer: "I couldn't find that in the help. Send it through the feedback form and the team will reply by email.",
       handoff: true,
       sources: [],
       ai: false,
@@ -124,7 +124,7 @@ export async function triageRequest(input: { name?: string; subject: string; que
   const sections = findSections(`${input.subject} ${input.question}`);
   const guess = guessCategory(`${input.subject} ${input.question}`);
   const system = [
-    "You are the support agent for Tradopus, a trading journal web app. A user sent the question below through the contact form.",
+    "You are the support agent for Tradopus, a trading journal web app. A user sent the message below through the feedback form (subject starts with its type: Idea, Bug, Question or Praise).",
     "Reply in this exact format, three parts:",
     "CATEGORY: one of import, sync, account, billing, bug, feature, analytics, other",
     "PRIORITY: high if they can't sign in, lost data or something is broken for them; low for ideas and general questions; else normal",
